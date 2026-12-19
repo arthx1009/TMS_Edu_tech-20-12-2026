@@ -145,12 +145,27 @@ def _init_db_full():
             avatar_emoji TEXT DEFAULT 'fox', dob TEXT, grade TEXT,
             joined_on TEXT DEFAULT (date('now')), streak INTEGER DEFAULT 0,
             total_points INTEGER DEFAULT 0, level INTEGER DEFAULT 1,
-            coins INTEGER DEFAULT 0, mood TEXT DEFAULT '')""")
+            coins INTEGER DEFAULT 0, mood TEXT DEFAULT '',
+            gender TEXT DEFAULT '', blood_group TEXT DEFAULT '', nationality TEXT DEFAULT '',
+            phone TEXT DEFAULT '', alternate_phone TEXT DEFAULT '', previous_school TEXT DEFAULT '',
+            address TEXT DEFAULT '', city TEXT DEFAULT '', state TEXT DEFAULT '', pincode TEXT DEFAULT '',
+            father_name TEXT DEFAULT '', mother_name TEXT DEFAULT '',
+            guardian_phone TEXT DEFAULT '', guardian_email TEXT DEFAULT '',
+            emergency_contact_name TEXT DEFAULT '', emergency_contact_phone TEXT DEFAULT '',
+            medical_notes TEXT DEFAULT '', bio_notes TEXT DEFAULT '')""")
         conn.execute("""CREATE TABLE IF NOT EXISTS teachers (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             full_name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL, subject TEXT DEFAULT 'General',
-            phone TEXT DEFAULT '', joined_on TEXT DEFAULT (date('now')))""")
+            phone TEXT DEFAULT '', joined_on TEXT DEFAULT (date('now')),
+            dob TEXT DEFAULT '', gender TEXT DEFAULT '', blood_group TEXT DEFAULT '',
+            nationality TEXT DEFAULT '', qualification TEXT DEFAULT '',
+            experience_years TEXT DEFAULT '', specialization TEXT DEFAULT '',
+            department TEXT DEFAULT '', employee_code TEXT DEFAULT '',
+            alternate_phone TEXT DEFAULT '',
+            address TEXT DEFAULT '', city TEXT DEFAULT '', state TEXT DEFAULT '', pincode TEXT DEFAULT '',
+            emergency_contact_name TEXT DEFAULT '', emergency_contact_phone TEXT DEFAULT '',
+            bio_notes TEXT DEFAULT '')""")
         conn.execute("""CREATE TABLE IF NOT EXISTS admins (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             full_name TEXT NOT NULL,
@@ -159,7 +174,14 @@ def _init_db_full():
             designation TEXT DEFAULT 'Administrator',
             status TEXT DEFAULT 'active',
             is_master INTEGER DEFAULT 0,
-            permissions TEXT DEFAULT '[]')""")
+            permissions TEXT DEFAULT '[]',
+            phone TEXT DEFAULT '', alternate_phone TEXT DEFAULT '',
+            dob TEXT DEFAULT '', gender TEXT DEFAULT '', blood_group TEXT DEFAULT '',
+            nationality TEXT DEFAULT '', department TEXT DEFAULT '',
+            qualification TEXT DEFAULT '', employee_code TEXT DEFAULT '',
+            address TEXT DEFAULT '', city TEXT DEFAULT '', state TEXT DEFAULT '', pincode TEXT DEFAULT '',
+            emergency_contact_name TEXT DEFAULT '', emergency_contact_phone TEXT DEFAULT '',
+            bio_notes TEXT DEFAULT '')""")
         conn.execute("""CREATE TABLE IF NOT EXISTS activity_log (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             actor_role TEXT, actor_id INTEGER, actor_name TEXT,
@@ -232,7 +254,14 @@ def _init_db_full():
         conn.execute("""CREATE TABLE IF NOT EXISTS parents (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             full_name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL, status TEXT DEFAULT 'active')""")
+            password_hash TEXT NOT NULL, status TEXT DEFAULT 'active',
+            relationship TEXT DEFAULT '', dob TEXT DEFAULT '', gender TEXT DEFAULT '',
+            blood_group TEXT DEFAULT '', nationality TEXT DEFAULT '',
+            occupation TEXT DEFAULT '', organization TEXT DEFAULT '',
+            alternate_phone TEXT DEFAULT '',
+            address TEXT DEFAULT '', city TEXT DEFAULT '', state TEXT DEFAULT '', pincode TEXT DEFAULT '',
+            emergency_contact_name TEXT DEFAULT '', emergency_contact_phone TEXT DEFAULT '',
+            bio_notes TEXT DEFAULT '')""")
         conn.execute("""CREATE TABLE IF NOT EXISTS parent_students (
             parent_id INTEGER, student_id INTEGER,
             PRIMARY KEY (parent_id, student_id))""")
@@ -499,6 +528,42 @@ def migrate_db():
         student_cols = [r["name"] for r in conn.execute("PRAGMA table_info(students)").fetchall()]
         if "ai_intro_seen" not in student_cols:
             conn.execute("ALTER TABLE students ADD COLUMN ai_intro_seen INTEGER DEFAULT 0")
+        for _bio_col in (
+            "gender", "blood_group", "nationality", "phone", "alternate_phone", "previous_school",
+            "address", "city", "state", "pincode",
+            "father_name", "mother_name", "guardian_phone", "guardian_email",
+            "emergency_contact_name", "emergency_contact_phone",
+            "medical_notes", "bio_notes",
+        ):
+            if _bio_col not in student_cols:
+                conn.execute(f"ALTER TABLE students ADD COLUMN {_bio_col} TEXT DEFAULT ''")
+        _teacher_cols_bio = [r["name"] for r in conn.execute("PRAGMA table_info(teachers)").fetchall()]
+        for _bio_col in (
+            "dob", "gender", "blood_group", "nationality",
+            "qualification", "experience_years", "specialization", "department", "employee_code",
+            "alternate_phone", "address", "city", "state", "pincode",
+            "emergency_contact_name", "emergency_contact_phone", "bio_notes",
+        ):
+            if _bio_col not in _teacher_cols_bio:
+                conn.execute(f"ALTER TABLE teachers ADD COLUMN {_bio_col} TEXT DEFAULT ''")
+        _parent_cols_bio = [r["name"] for r in conn.execute("PRAGMA table_info(parents)").fetchall()]
+        for _bio_col in (
+            "relationship", "dob", "gender", "blood_group", "nationality",
+            "occupation", "organization", "alternate_phone",
+            "address", "city", "state", "pincode",
+            "emergency_contact_name", "emergency_contact_phone", "bio_notes",
+        ):
+            if _bio_col not in _parent_cols_bio:
+                conn.execute(f"ALTER TABLE parents ADD COLUMN {_bio_col} TEXT DEFAULT ''")
+        _admin_cols_bio = [r["name"] for r in conn.execute("PRAGMA table_info(admins)").fetchall()]
+        for _bio_col in (
+            "phone", "alternate_phone", "dob", "gender", "blood_group", "nationality",
+            "department", "qualification", "employee_code",
+            "address", "city", "state", "pincode",
+            "emergency_contact_name", "emergency_contact_phone", "bio_notes",
+        ):
+            if _bio_col not in _admin_cols_bio:
+                conn.execute(f"ALTER TABLE admins ADD COLUMN {_bio_col} TEXT DEFAULT ''")
         tt_cols = [r["name"] for r in conn.execute("PRAGMA table_info(timetable)").fetchall()]
         if "class_id" not in tt_cols:
             conn.execute("ALTER TABLE timetable ADD COLUMN class_id INTEGER")

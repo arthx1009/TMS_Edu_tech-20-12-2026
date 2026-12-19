@@ -13,6 +13,89 @@ function fmtINR(n: any): string {
   return Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+const GENDER_OPTIONS = ["Male", "Female", "Other", "Prefer not to say"];
+
+function BioSectionTitle({ icon, label }: { icon: string; label: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: ".76rem", fontWeight: 700, color: "var(--purple)", textTransform: "uppercase", letterSpacing: ".04em", margin: "12px 0 8px", paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+      <Icon name={icon} size={13} /> {label}
+    </div>
+  );
+}
+
+function StudentBioFields({ defaults = {}, avatarIds }: { defaults?: Record<string, any>; avatarIds: string[] }) {
+  return (
+    <>
+      <div style={{ fontSize: ".76rem", fontWeight: 700, color: "var(--purple)", textTransform: "uppercase", letterSpacing: ".04em", marginBottom: 8 }}>
+        <Icon name="user" size={13} /> Personal Details
+      </div>
+      <div className="field"><label>Full Name *</label><input className="inp" name="full_name" defaultValue={defaults.full_name || ""} required autoComplete="off" placeholder="First and last name" /></div>
+      <div className="field"><label>Email *</label><input className="inp" type="email" name="email" defaultValue={defaults.email || ""} required autoComplete="off" placeholder="name@example.com" /></div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div className="field"><label>Date of Birth</label><input className="inp" type="date" name="dob" defaultValue={defaults.dob || ""} /></div>
+        <div className="field">
+          <label>Gender</label>
+          <select className="inp" name="gender" defaultValue={defaults.gender || ""}>
+            <option value="">— Select —</option>
+            {GENDER_OPTIONS.map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+        </div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div className="field">
+          <label>Blood Group</label>
+          <select className="inp" name="blood_group" defaultValue={defaults.blood_group || ""}>
+            <option value="">— Select —</option>
+            {BLOOD_GROUPS.map((bg) => <option key={bg} value={bg}>{bg}</option>)}
+          </select>
+        </div>
+        <div className="field"><label>Nationality</label><input className="inp" name="nationality" defaultValue={defaults.nationality || ""} placeholder="e.g. Indian" /></div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div className="field"><label>Contact Number</label><input className="inp" type="tel" name="phone" defaultValue={defaults.phone || ""} placeholder="+91 98765 43210" /></div>
+        <div className="field"><label>Alternate Phone</label><input className="inp" type="tel" name="alternate_phone" defaultValue={defaults.alternate_phone || ""} placeholder="Optional" /></div>
+      </div>
+      <div className="field"><label>Grade / Cohort</label><input className="inp" name="grade" defaultValue={defaults.grade || ""} placeholder="e.g. AI Cohort 2026" /></div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div className="field"><label>Previous School</label><input className="inp" name="previous_school" defaultValue={defaults.previous_school || ""} placeholder="Optional" /></div>
+        <div className="field">
+          <label>Avatar</label>
+          <select className="inp" name="avatar_emoji" defaultValue={defaults.avatar_emoji || "fox"}>
+            {avatarIds.map((aid) => <option key={aid} value={aid}>{aid}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <BioSectionTitle icon="map-pin" label="Address" />
+      <div className="field"><label>Street Address</label><textarea className="inp" name="address" rows={2} defaultValue={defaults.address || ""} placeholder="House no., street, landmark" /></div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+        <div className="field"><label>City</label><input className="inp" name="city" defaultValue={defaults.city || ""} placeholder="City" /></div>
+        <div className="field"><label>State</label><input className="inp" name="state" defaultValue={defaults.state || ""} placeholder="State" /></div>
+        <div className="field"><label>Pincode</label><input className="inp" name="pincode" defaultValue={defaults.pincode || ""} placeholder="PIN / ZIP" /></div>
+      </div>
+
+      <BioSectionTitle icon="parents" label="Parent / Guardian & Emergency Contact" />
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div className="field"><label>Father&apos;s Name</label><input className="inp" name="father_name" defaultValue={defaults.father_name || ""} placeholder="Full name" /></div>
+        <div className="field"><label>Mother&apos;s Name</label><input className="inp" name="mother_name" defaultValue={defaults.mother_name || ""} placeholder="Full name" /></div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div className="field"><label>Guardian Phone</label><input className="inp" type="tel" name="guardian_phone" defaultValue={defaults.guardian_phone || ""} placeholder="+91 98765 43210" /></div>
+        <div className="field"><label>Guardian Email</label><input className="inp" type="email" name="guardian_email" defaultValue={defaults.guardian_email || ""} placeholder="parent@example.com" /></div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div className="field"><label>Emergency Contact Name</label><input className="inp" name="emergency_contact_name" defaultValue={defaults.emergency_contact_name || ""} placeholder="Optional" /></div>
+        <div className="field"><label>Emergency Contact Phone</label><input className="inp" type="tel" name="emergency_contact_phone" defaultValue={defaults.emergency_contact_phone || ""} placeholder="Optional" /></div>
+      </div>
+
+      <BioSectionTitle icon="file-text" label="Medical & Additional Notes" />
+      <div className="field"><label>Medical Conditions / Allergies</label><textarea className="inp" name="medical_notes" rows={2} defaultValue={defaults.medical_notes || ""} placeholder="Allergies, medications, special needs (or leave blank)" /></div>
+      <div className="field"><label>Bio / Admin Remarks</label><textarea className="inp" name="bio_notes" rows={2} defaultValue={defaults.bio_notes || ""} placeholder="Background, interests, notes…" /></div>
+    </>
+  );
+}
+
 export function AdminStudentsPage({ payload }: { payload: SpaPayload }) {
   const c = payload.context;
   const { navigateTo } = useSpa();
@@ -28,7 +111,7 @@ export function AdminStudentsPage({ payload }: { payload: SpaPayload }) {
       <CredentialsCard tempPassword={c.temp_password} cred={c.cred} emailSent={c.email_sent} emailError={c.email_error} />
       {c.error && <div className="card" style={{ marginBottom: 14, border: "1px solid var(--coral)", color: "var(--coral)" }}><Icon name="circle-alert" size={16} /> {c.error}</div>}
 
-      <div className="g2" style={{ gridTemplateColumns: "1fr 320px", alignItems: "start" }}>
+      <div className="g2" style={{ gridTemplateColumns: "1fr 440px", alignItems: "start" }}>
         <div className="card">
           <div className="card-head">
             <div className="card-head-left">
@@ -97,16 +180,9 @@ export function AdminStudentsPage({ payload }: { payload: SpaPayload }) {
         </div>
 
         <div className="card">
-          <div className="card-head"><div className="card-head-left"><Icon name="create-student" size={18} /> Add Student</div></div>
+          <div className="card-head"><div className="card-head-left"><Icon name="create-student" size={18} /> Add Student (Full Bio Data)</div></div>
           <form method="post" action="/admin/students">
-            <div className="field"><label>Full Name</label><input className="inp" name="full_name" required autoComplete="off" placeholder="First and last name" /></div>
-            <div className="field"><label>Email</label><input className="inp" type="email" name="email" required autoComplete="off" placeholder="name@example.com" /></div>
-            <div className="field"><label>Grade / Cohort</label><input className="inp" name="grade" placeholder="e.g. AI Cohort 2026" /></div>
-            <div className="field"><label>Date of Birth</label><input className="inp" type="date" name="dob" /></div>
-            <div className="field">
-              <label>Avatar</label>
-              <select className="inp" name="avatar_emoji">{avatarIds.map((aid) => <option key={aid} value={aid}>{aid}</option>)}</select>
-            </div>
+            <StudentBioFields avatarIds={avatarIds} />
             <hr style={{ borderColor: "var(--border)", margin: "12px 0" }} />
             <p style={{ fontSize: ".72rem", color: "var(--gray3)", marginBottom: 8 }}>Optional — assign a first course now (teacher, timings, start date).</p>
             <div className="field">
@@ -179,11 +255,26 @@ export function AdminStudentDetailPage({ payload }: { payload: SpaPayload }) {
       <div className="g2" style={{ alignItems: "start", marginBottom: 16 }}>
         <div className="card">
           <div className="card-head"><div className="card-head-left"><Icon name="student" size={18} /> Profile</div></div>
-          <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: "6px 10px", fontSize: ".84rem" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "145px 1fr", gap: "6px 10px", fontSize: ".84rem" }}>
             <span style={{ color: "var(--gray3)" }}>User ID</span><span className="mono" style={{ color: "var(--white)" }}>{student.member_id}</span>
             <span style={{ color: "var(--gray3)" }}>Email</span><span style={{ color: "var(--white)" }}>{student.email}</span>
+            <span style={{ color: "var(--gray3)" }}>Contact number</span><span style={{ color: "var(--white)" }}>{[student.phone, student.alternate_phone].filter(Boolean).join(" · ") || "—"}</span>
             <span style={{ color: "var(--gray3)" }}>Grade / Cohort</span><span style={{ color: "var(--white)" }}>{student.grade || "—"}</span>
             <span style={{ color: "var(--gray3)" }}>Date of birth</span><span style={{ color: "var(--white)" }}>{student.dob || "—"}</span>
+            <span style={{ color: "var(--gray3)" }}>Gender</span><span style={{ color: "var(--white)" }}>{student.gender || "—"}</span>
+            <span style={{ color: "var(--gray3)" }}>Blood group</span><span style={{ color: "var(--white)" }}>{student.blood_group || "—"}</span>
+            <span style={{ color: "var(--gray3)" }}>Nationality</span><span style={{ color: "var(--white)" }}>{student.nationality || "—"}</span>
+            <span style={{ color: "var(--gray3)" }}>Previous school</span><span style={{ color: "var(--white)" }}>{student.previous_school || "—"}</span>
+            <span style={{ color: "var(--gray3)" }}>Address</span>
+            <span style={{ color: "var(--white)" }}>{[student.address, student.city, student.state, student.pincode].filter(Boolean).join(", ") || "—"}</span>
+            <span style={{ color: "var(--gray3)" }}>Father&apos;s name</span><span style={{ color: "var(--white)" }}>{student.father_name || "—"}</span>
+            <span style={{ color: "var(--gray3)" }}>Mother&apos;s name</span><span style={{ color: "var(--white)" }}>{student.mother_name || "—"}</span>
+            <span style={{ color: "var(--gray3)" }}>Guardian contact</span>
+            <span style={{ color: "var(--white)" }}>{[student.guardian_phone, student.guardian_email].filter(Boolean).join(" · ") || "—"}</span>
+            <span style={{ color: "var(--gray3)" }}>Emergency contact</span>
+            <span style={{ color: "var(--white)" }}>{[student.emergency_contact_name, student.emergency_contact_phone].filter(Boolean).join(" · ") || "—"}</span>
+            <span style={{ color: "var(--gray3)" }}>Medical notes</span><span style={{ color: "var(--white)", whiteSpace: "pre-wrap" }}>{student.medical_notes || "—"}</span>
+            <span style={{ color: "var(--gray3)" }}>Bio / Remarks</span><span style={{ color: "var(--white)", whiteSpace: "pre-wrap" }}>{student.bio_notes || "—"}</span>
             <span style={{ color: "var(--gray3)" }}>Joined</span><span style={{ color: "var(--white)" }}>{student.joined_on || "—"}</span>
             <span style={{ color: "var(--gray3)" }}>Progress</span><span style={{ color: "var(--white)" }}>Level {student.level} · {student.total_points} XP · {badges.length} badge(s)</span>
             <span style={{ color: "var(--gray3)" }}>Parent(s)</span>
@@ -192,14 +283,10 @@ export function AdminStudentDetailPage({ payload }: { payload: SpaPayload }) {
             </span>
           </div>
           <details style={{ marginTop: 14 }}>
-            <summary style={{ cursor: "pointer", color: "var(--purple)", fontSize: ".84rem", fontWeight: 600 }}><Icon name="edit-student" size={14} /> Edit details</summary>
+            <summary style={{ cursor: "pointer", color: "var(--purple)", fontSize: ".84rem", fontWeight: 600 }}><Icon name="edit-student" size={14} /> Edit bio data &amp; details</summary>
             <form method="post" action={`/admin/students/${student.id}/edit`} style={{ marginTop: 10 }}>
-              <div className="field"><label>Full Name</label><input className="inp" name="full_name" defaultValue={student.full_name} required /></div>
-              <div className="field"><label>Email</label><input className="inp" type="email" name="email" defaultValue={student.email} required /></div>
-              <div className="field"><label>Grade / Cohort</label><input className="inp" name="grade" defaultValue={student.grade || ""} /></div>
-              <div className="field"><label>Date of Birth</label><input className="inp" type="date" name="dob" defaultValue={student.dob || ""} /></div>
-              <div className="field"><label>Avatar</label><select className="inp" name="avatar_emoji" defaultValue={student.avatar_emoji}>{avatarIds.map((aid) => <option key={aid} value={aid}>{aid}</option>)}</select></div>
-              <button className="btn btn-purple btn-sm" type="submit">Save Details</button>
+              <StudentBioFields defaults={student} avatarIds={avatarIds} />
+              <button className="btn btn-purple btn-sm" type="submit">Save Bio Data</button>
             </form>
           </details>
         </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 
 export interface AccountMenuItem {
@@ -34,32 +34,74 @@ export function AccountMenu({
   photo,
 }: AccountMenuProps) {
   const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
   const rootRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  const placeMenu = useCallback(() => {
+    const btn = btnRef.current;
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    const gap = 8;
+    const pad = 10;
+    const w = Math.min(300, window.innerWidth - pad * 2);
+
+    if (place === "side") {
+      const left = Math.min(Math.max(pad, r.left), window.innerWidth - w - pad);
+      setMenuStyle({
+        width: w,
+        left,
+        top: "auto",
+        right: "auto",
+        bottom: Math.max(pad, window.innerHeight - r.top + gap),
+      });
+    } else {
+      let right = Math.max(pad, window.innerWidth - r.right);
+      if (window.innerWidth - right - w < pad) right = window.innerWidth - w - pad;
+      setMenuStyle({
+        width: w,
+        right,
+        left: "auto",
+        bottom: "auto",
+        top: r.bottom + gap,
+      });
+    }
+  }, [place]);
 
   useEffect(() => {
     if (!open) return;
+    placeMenu();
     const onDocClick = (e: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        btnRef.current?.focus();
+      }
     };
+    const onReposition = () => placeMenu();
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onReposition);
+    window.addEventListener("scroll", onReposition, true);
     return () => {
       document.removeEventListener("mousedown", onDocClick);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
     };
-  }, [open]);
+  }, [open, placeMenu]);
 
   const firstName = (name || "").split(" ")[0];
   const avatarContent = photo || getInitials(name);
 
   return (
-    <div className={`acct acct--${place}${open ? " open" : ""}`} data-acct ref={rootRef}>
+    <div className={`acct acct--${place}${open ? " is-open" : ""}`} data-acct ref={rootRef}>
       <button
+        ref={btnRef}
         type="button"
         className={`acct-trigger ${place === "side" ? "sb-profile" : "acct-top-btn"}`}
         aria-haspopup="menu"
@@ -82,7 +124,14 @@ export function AccountMenu({
         </span>
       </button>
 
-      <div className="acct-menu" id={id} role="menu" aria-label="Your account" hidden={!open}>
+      <div
+        className={`acct-menu${open ? " on" : ""}`}
+        id={id}
+        role="menu"
+        aria-label="Your account"
+        hidden={!open}
+        style={menuStyle}
+      >
         <div className="acct-head">
           <span className="acct-av acct-av--lg">{avatarContent}</span>
           <span className="acct-who">

@@ -5,6 +5,7 @@ import { Avatar } from "@/components/Avatar";
 import { AccountFields } from "@/components/AccountFields";
 import { CredentialsCard } from "@/components/CredentialsCard";
 import { StudentPicker } from "@/components/StudentPicker";
+import { BioRow, ParentBioFields, formatAddress } from "@/components/BioDataFields";
 import type { SpaPayload } from "@/types/spa";
 
 function fmtINR0(n: any): string {
@@ -21,7 +22,7 @@ export function AdminParentsPage({ payload }: { payload: SpaPayload }) {
       <CredentialsCard tempPassword={c.temp_password} cred={c.cred} emailSent={c.email_sent} emailError={c.email_error} />
       {c.error && <div className="card" style={{ marginBottom: 14, border: "1px solid var(--coral)", color: "var(--coral)" }}>{c.error}</div>}
 
-      <div className="g2" style={{ gridTemplateColumns: "1fr 320px", alignItems: "start" }}>
+      <div className="g2" style={{ gridTemplateColumns: "1fr 440px", alignItems: "start" }}>
         <div className="card">
           <div className="card-head"><div className="card-head-left"><Icon name="parents" size={18} /> All Parents ({parents.length})</div></div>
           {parents.length > 0 ? parents.map((p) => (
@@ -62,11 +63,9 @@ export function AdminParentsPage({ payload }: { payload: SpaPayload }) {
         </div>
 
         <div className="card">
-          <div className="card-head"><div className="card-head-left"><Icon name="create-student" size={18} /> Add Parent</div></div>
+          <div className="card-head"><div className="card-head-left"><Icon name="create-student" size={18} /> Add Parent (Full Bio Data)</div></div>
           <form method="post" action="/admin/parents">
-            <div className="field"><label>Full Name</label><input className="inp" name="full_name" required autoComplete="off" placeholder="First and last name" /></div>
-            <div className="field"><label>Email</label><input className="inp" type="email" name="email" required autoComplete="off" placeholder="name@example.com" /></div>
-            <div className="field"><label>Contact number</label><input className="inp" type="tel" name="phone" placeholder="+91 98765 43210" /></div>
+            <ParentBioFields />
             <div className="field"><label>Children (link one or more, optional)</label><StudentPicker students={allStudents} /></div>
             <AccountFields prefix="PAR" emailReady={payload.globals.email_ready} />
             <button className="btn btn-purple" style={{ width: "100%", justifyContent: "center" }} type="submit"><Icon name="plus" size={16} /> Create Parent</button>
@@ -100,20 +99,28 @@ export function AdminParentDetailPage({ payload }: { payload: SpaPayload }) {
 
       <div className="g2" style={{ alignItems: "start" }}>
         <div className="card">
-          <div className="card-head"><div className="card-head-left"><Icon name="parents" size={18} /> Parent Details</div></div>
-          <div style={{ display: "grid", gridTemplateColumns: "130px 1fr", gap: "6px 10px", fontSize: ".86rem", marginBottom: 12 }}>
-            <span style={{ color: "var(--gray3)" }}>Name</span><span>{parent.full_name}</span>
-            <span style={{ color: "var(--gray3)" }}>Email</span><span>{parent.email}</span>
-            <span style={{ color: "var(--gray3)" }}>Contact number</span><span>{parent.phone || "—"}</span>
+          <div className="card-head"><div className="card-head-left"><Icon name="parents" size={18} /> Parent Details &amp; Bio Data</div></div>
+          <div style={{ display: "grid", gridTemplateColumns: "145px 1fr", gap: "6px 10px", fontSize: ".86rem", marginBottom: 12 }}>
+            <BioRow label="Name" value={parent.full_name} />
+            <BioRow label="Email" value={parent.email} />
+            <BioRow label="Contact number" value={[parent.phone, parent.alternate_phone].filter(Boolean).join(" · ")} />
+            <BioRow label="Relationship" value={parent.relationship} />
+            <BioRow label="Date of birth" value={parent.dob} />
+            <BioRow label="Gender" value={parent.gender} />
+            <BioRow label="Blood group" value={parent.blood_group} />
+            <BioRow label="Nationality" value={parent.nationality} />
+            <BioRow label="Occupation" value={parent.occupation} />
+            <BioRow label="Organization" value={parent.organization} />
+            <BioRow label="Address" value={formatAddress(parent)} />
+            <BioRow label="Emergency contact" value={[parent.emergency_contact_name, parent.emergency_contact_phone].filter(Boolean).join(" · ")} />
+            <BioRow label="Bio / Remarks" value={parent.bio_notes} />
             <span style={{ color: "var(--gray3)" }}>Children</span><span>{children.map((ch) => ch.full_name).join(", ") || "None linked yet"}</span>
           </div>
           <details>
-            <summary style={{ cursor: "pointer", color: "var(--purple)", fontSize: ".84rem", fontWeight: 600 }}>Edit details</summary>
+            <summary style={{ cursor: "pointer", color: "var(--purple)", fontSize: ".84rem", fontWeight: 600 }}>Edit bio data &amp; details</summary>
             <form method="post" action={`/admin/parents/${parent.id}/edit`} style={{ marginTop: 10 }}>
-              <div className="field"><label>Full Name</label><input className="inp" name="full_name" defaultValue={parent.full_name} required /></div>
-              <div className="field"><label>Email</label><input className="inp" type="email" name="email" defaultValue={parent.email} required /></div>
-              <div className="field"><label>Contact number</label><input className="inp" type="tel" name="phone" defaultValue={parent.phone || ""} /></div>
-              <button className="btn btn-purple btn-sm" type="submit">Save Details</button>
+              <ParentBioFields defaults={parent} />
+              <button className="btn btn-purple btn-sm" type="submit">Save Bio Data</button>
             </form>
           </details>
         </div>

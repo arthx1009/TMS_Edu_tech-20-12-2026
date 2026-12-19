@@ -3,6 +3,7 @@ import { AdminLayout } from "@/components/layout/AdminLayout";
 import { Icon } from "@/components/Icon";
 import { AccountFields } from "@/components/AccountFields";
 import { CredentialsCard } from "@/components/CredentialsCard";
+import { AdminBioFields, BioRow, formatAddress } from "@/components/BioDataFields";
 import type { SpaPayload } from "@/types/spa";
 
 function PermMatrix({ areas, presets, current = {} }: { areas: any[]; presets: Record<string, [string, Record<string, string>]>; current?: Record<string, string> }) {
@@ -84,10 +85,8 @@ export function AdminAdminsPage({ payload }: { payload: SpaPayload }) {
           </div>
           <form method="post" action="/admin/admins" className="am-create">
             <div className="am-details">
-              <div className="am-step">1 · Details</div>
-              <div className="am-field"><label htmlFor="full_name">Full name</label><input id="full_name" name="full_name" defaultValue={c.form_name || ""} placeholder="e.g. Priya Sharma" required /></div>
-              <div className="am-field"><label htmlFor="email">Email</label><input id="email" type="email" name="email" defaultValue={c.form_email || ""} placeholder="name@tarvyxmindsystems.com" required /></div>
-              <div className="am-field"><label htmlFor="designation">Designation</label><input id="designation" name="designation" defaultValue={c.form_designation || ""} placeholder="e.g. Academic Coordinator" required /></div>
+              <div className="am-step">1 · Bio Data &amp; Details</div>
+              <AdminBioFields defaults={{ full_name: c.form_name || "", email: c.form_email || "", designation: c.form_designation || "" }} />
               <AccountFields prefix="ADM" emailReady={payload.globals.email_ready} />
               <label className="am-switch">
                 <input type="checkbox" name="access_now" value="1" defaultChecked={c.form_access !== false} />
@@ -133,7 +132,30 @@ export function AdminAdminsPage({ payload }: { payload: SpaPayload }) {
                 {ad.is_master ? (
                   <p className="am-protected"><Icon name="lock" size={15} /> Protected: Master Admin accounts can&apos;t be changed here.</p>
                 ) : (
+                  <>
+                  <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px dashed var(--border)" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "145px 1fr", gap: "4px 10px", fontSize: ".8rem" }}>
+                      <BioRow label="Phone" value={[ad.phone, ad.alternate_phone].filter(Boolean).join(" · ")} />
+                      <BioRow label="Date of birth" value={ad.dob} />
+                      <BioRow label="Gender" value={ad.gender} />
+                      <BioRow label="Blood group" value={ad.blood_group} />
+                      <BioRow label="Nationality" value={ad.nationality} />
+                      <BioRow label="Department" value={ad.department} />
+                      <BioRow label="Qualification" value={ad.qualification} />
+                      <BioRow label="Employee code" value={ad.employee_code} />
+                      <BioRow label="Address" value={formatAddress(ad)} />
+                      <BioRow label="Emergency contact" value={[ad.emergency_contact_name, ad.emergency_contact_phone].filter(Boolean).join(" · ")} />
+                      <BioRow label="Bio / Remarks" value={ad.bio_notes} />
+                    </div>
+                  </div>
                   <div className="am-actions">
+                    <details className="am-edit">
+                      <summary className="am-btn am-btn-soft"><Icon name="user" size={16} /> Edit bio data</summary>
+                      <form method="post" action={`/admin/admins/${ad.id}/edit`} className="am-edit-form" style={{ marginTop: 12 }}>
+                        <AdminBioFields defaults={ad} includeEmail={false} />
+                        <div className="am-edit-actions"><button type="submit" className="am-btn am-btn-primary">Save bio data</button></div>
+                      </form>
+                    </details>
                     <details className="am-edit" open={savedId === String(ad.id)}>
                       <summary className="am-btn am-btn-soft"><Icon name="admin-management" size={16} /> Edit permissions</summary>
                       <form method="post" action={`/admin/admins/${ad.id}/permissions`} className="am-edit-form">
@@ -156,6 +178,7 @@ export function AdminAdminsPage({ payload }: { payload: SpaPayload }) {
                       <button type="submit" className="am-btn am-btn-danger">Delete</button>
                     </form>
                   </div>
+                  </>
                 )}
               </article>
             )) : <p className="am-muted">No administrator accounts found.</p>}
@@ -174,7 +197,7 @@ export function AdminAdminsPage({ payload }: { payload: SpaPayload }) {
 .am-card-head h2{margin:0;font-size:1.08rem;font-weight:800;color:var(--white);display:flex;align-items:center;gap:8px;}
 .am-muted{color:var(--gray2);font-size:13px;}
 .am-count{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--bg4);color:var(--gray1);}
-.am-create{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:26px;align-items:start;}
+.am-create{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:26px;align-items:start;}
 .am-step{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--purple);margin-bottom:12px;}
 .am-field{margin-bottom:14px;}
 .am-field label{display:block;margin-bottom:6px;font-weight:700;font-size:13.5px;color:var(--white);}

@@ -1768,8 +1768,9 @@ def admin_dashboard(request: Request):
 def admin_rows(conn):
     """Admins for the Admin Management page: masters first, with their permissions."""
     rows = []
+    bio_sel = ", ".join(ADMIN_BIO_FIELDS)
     for r in conn.execute(
-        """SELECT id, member_id, full_name, email, designation, admin_access, permissions
+        f"""SELECT id, member_id, full_name, email, designation, admin_access, permissions, {bio_sel}
            FROM admins
            ORDER BY CASE WHEN lower(email) IN (?,?) THEN 0 ELSE 1 END, full_name""",
         tuple(MASTER_ADMIN_EMAILS),
@@ -1803,14 +1804,39 @@ def admin_admins(request: Request, saved: str = "", access: str = ""):
     with get_db() as conn:
         rows = admin_rows(conn)
     who = next((r["full_name"] for r in rows if str(r["id"]) in (saved, access)), "")
-    success = None
+    error = request.query_params.get("error") or None
+    success = request.query_params.get("success") or None
     if saved and who:
         success = f"Permissions saved for {who}. They apply from their next click."
     elif access and who:
         on = next(r["admin_access"] for r in rows if str(r["id"]) == access)
         success = f"Admin Console access switched {'ON' if on else 'OFF'} for {who}."
-    return templates.TemplateResponse("admin_admins.html", admin_mgmt_ctx(request, a, admins=rows, success=success))
+    return templates.TemplateResponse("admin_admins.html", admin_mgmt_ctx(request, a, admins=rows, error=error, success=success))
 
+
+ADMIN_BIO_FIELDS = (
+    "phone", "alternate_phone", "dob", "gender", "blood_group", "nationality",
+    "department", "qualification", "employee_code",
+    "address", "city", "state", "pincode",
+    "emergency_contact_name", "emergency_contact_phone", "bio_notes",
+)
+
+TEACHER_BIO_FIELDS = (
+    "dob", "gender", "blood_group", "nationality",
+    "qualification", "experience_years", "specialization", "department", "employee_code",
+    "alternate_phone", "address", "city", "state", "pincode",
+    "emergency_contact_name", "emergency_contact_phone", "bio_notes",
+)
+
+PARENT_BIO_FIELDS = (
+    "relationship", "dob", "gender", "blood_group", "nationality",
+    "occupation", "organization", "alternate_phone",
+    "address", "city", "state", "pincode",
+    "emergency_contact_name", "emergency_contact_phone", "bio_notes",
+)
+
+def _extract_bio(form, fields) -> dict:
+    return {k: (form.get(k) or "").strip() for k in fields}
 
 @app.post("/admin/admins", response_class=HTMLResponse)
 async def admin_admin_create(request: Request):
@@ -1825,6 +1851,7 @@ async def admin_admin_create(request: Request):
     confirm_password = (form.get("confirm_password") or "").strip()
     perms = admin_perms.from_form(form)
     access_now = form.get("access_now") == "1"
+    bio = _extract_bio(form, ADMIN_BIO_FIELDS)
 
     def render_error(message):
         return templates.TemplateResponse("admin_admins.html", admin_mgmt_ctx(
@@ -1851,12 +1878,10 @@ async def admin_admin_create(request: Request):
         for table in ("students", "teachers", "admins", "parents"):
             if conn.execute(f"SELECT id FROM {table} WHERE lower(email)=?", (email,)).fetchone():
                 return render_error("An account with this email already exists.")
-        new_admin_id = conn.execute(
-            """INSERT INTO admins
-               (full_name, email, password_hash, designation, admin_access, permissions, must_change_password)
-               VALUES (?, ?, ?, ?, ?, ?, 1)""",
-            (full_name, email, hash_password(password), designation, 1 if access_now else 0, admin_perms.dump(perms)),
-        ).lastrowid
+        cols = ["full_name", "email", "password_hash", "designation", "admin_access", "permissions", "must_change_password", *ADMIN_BIO_FIELDS]
+        placeholders = ",".join("?" for _ in cols)
+        vals = [full_name, email, hash_password(password), designation, 1 if access_now else 0, admin_perms.dump(perms), 1, *[bio[k] for k in ADMIN_BIO_FIELDS]]
+        new_admin_id = conn.execute(f"INSERT INTO admins ({','.join(cols)}) VALUES ({placeholders})", vals).lastrowid
         new_member_id = conn.execute("SELECT member_id FROM admins WHERE id=?", (new_admin_id,)).fetchone()["member_id"]
 
     full, view = admin_perms.summary(perms)
@@ -1872,6 +1897,29 @@ async def admin_admin_create(request: Request):
         success=f"Sub-admin account created for {full_name} (user ID {new_member_id}). {note} "
                 "They will be asked to choose a new password at first sign-in.",
         **credentials_ctx(request, "admin", new_admin_id, password, "created", email_ok, email_error)))
+
+@app.post("/admin/admins/{admin_id}/edit")
+async def admin_admin_edit(request: Request, admin_id: int):
+    a = require_master_admin(request)
+    if not a:
+        return RedirectResponse("/admin")
+    form = await request.form()
+    full_name = (form.get("full_name") or "").strip()
+    designation = (form.get("designation") or "").strip() or "Administrator"
+    bio = _extract_bio(form, ADMIN_BIO_FIELDS)
+    if not full_name:
+        return RedirectResponse(f"/admin/admins?error={quote('Full name is required.')}", status_code=303)
+    with get_db() as conn:
+        target = conn.execute("SELECT id, email, is_master FROM admins WHERE id=?", (admin_id,)).fetchone()
+        if not target:
+            return RedirectResponse("/admin/admins", status_code=303)
+        if target["is_master"]:
+            return RedirectResponse(f"/admin/admins?error={quote('Master Admin accounts cannot be edited here.')}", status_code=303)
+        set_clause = "full_name=?, designation=?, " + ", ".join(f"{k}=?" for k in ADMIN_BIO_FIELDS)
+        vals = [full_name, designation, *[bio[k] for k in ADMIN_BIO_FIELDS], admin_id]
+        conn.execute(f"UPDATE admins SET {set_clause} WHERE id=?", vals)
+    log_activity("admin", a["id"], a["full_name"], "edit_admin", f"{full_name} <{target['email']}>")
+    return RedirectResponse(f"/admin/admins?success={quote('Sub-admin bio data saved.')}", status_code=303)
 
 
 @app.post("/admin/admins/{admin_id}/permissions")
@@ -2140,12 +2188,16 @@ def admin_teachers(request: Request):
     return admin_teachers_page(request, a)
 
 @app.post("/admin/teachers")
-def admin_teacher_create(request: Request, full_name: str = Form(...), email: str = Form(...),
-                          password: str = Form(""), subject: str = Form("General"), phone: str = Form(""),
-                          send_email_now: str = Form("")):
+async def admin_teacher_create(request: Request):
     a = get_admin(request)
     if not a: return RedirectResponse("/admin/login")
-    full_name, email, password = full_name.strip(), email.strip().lower(), (password or "").strip()
+    form = await request.form()
+    full_name = (form.get("full_name") or "").strip()
+    email = (form.get("email") or "").strip().lower()
+    password = (form.get("password") or "").strip()
+    subject = (form.get("subject") or "General").strip()[:60]
+    phone = (form.get("phone") or "").strip()[:30]
+    bio = _extract_bio(form, TEACHER_BIO_FIELDS)
     if not full_name or "@" not in email:
         return admin_teachers_page(request, a, error="A name and a valid email are required.")
     if password and password_problem(password):
@@ -2155,13 +2207,32 @@ def admin_teacher_create(request: Request, full_name: str = Form(...), email: st
         if email_in_use(conn, email):
             return admin_teachers_page(request, a,
                 error="An account with that email already exists (as a student, teacher, parent or admin).")
-        tid = conn.execute("INSERT INTO teachers (full_name,email,password_hash,subject,phone,joined_on,must_change_password) "
-                           "VALUES (?,?,?,?,?,date('now'),1)",
-            (full_name, email, hash_password(password), (subject or "General").strip()[:60], phone.strip()[:30])).lastrowid
+        cols = ["full_name", "email", "password_hash", "subject", "phone", "must_change_password", *TEACHER_BIO_FIELDS]
+        placeholders = ",".join("?" for _ in cols) + ",date('now')"
+        vals = [full_name, email, hash_password(password), subject, phone, 1, *[bio[k] for k in TEACHER_BIO_FIELDS]]
+        tid = conn.execute(f"INSERT INTO teachers ({','.join(cols)},joined_on) VALUES ({placeholders})", vals).lastrowid
     email_ok, email_error = send_new_account_email("teacher", tid, password, request)
     log_activity("admin", a["id"], a["full_name"], "create_teacher", f"{full_name} <{email}>")
     return admin_teachers_page(request, a, error=None, success=None,
                                **credentials_ctx(request, "teacher", tid, password, "created", email_ok, email_error))
+
+@app.post("/admin/teachers/{teacher_id}/edit")
+async def admin_teacher_edit(request: Request, teacher_id: int):
+    a = get_admin(request)
+    if not a: return RedirectResponse("/admin/login")
+    form = await request.form()
+    full_name = (form.get("full_name") or "").strip()
+    subject = (form.get("subject") or "General").strip()[:60]
+    phone = (form.get("phone") or "").strip()[:30]
+    bio = _extract_bio(form, TEACHER_BIO_FIELDS)
+    if not full_name:
+        return RedirectResponse(f"/admin/teachers?error={quote('Full name is required.')}", status_code=303)
+    with get_db() as conn:
+        set_clause = "full_name=?, subject=?, phone=?, " + ", ".join(f"{k}=?" for k in TEACHER_BIO_FIELDS)
+        vals = [full_name, subject, phone, *[bio[k] for k in TEACHER_BIO_FIELDS], teacher_id]
+        conn.execute(f"UPDATE teachers SET {set_clause} WHERE id=?", vals)
+    log_activity("admin", a["id"], a["full_name"], "edit_teacher", f"{full_name}")
+    return RedirectResponse(f"/admin/teachers?success={quote('Teacher bio data saved.')}", status_code=303)
 
 @app.post("/admin/teachers/{teacher_id}/status")
 def admin_teacher_status(request: Request, teacher_id: int, status: str = Form(...)):
@@ -2384,6 +2455,17 @@ def student_enrolments(conn, student_id):
             (e["class_id"],)).fetchall()]
     return rows
 
+STUDENT_BIO_FIELDS = (
+    "gender", "blood_group", "nationality", "phone", "alternate_phone", "previous_school",
+    "address", "city", "state", "pincode",
+    "father_name", "mother_name", "guardian_phone", "guardian_email",
+    "emergency_contact_name", "emergency_contact_phone",
+    "medical_notes", "bio_notes",
+)
+
+def _extract_student_bio(form) -> dict:
+    return {k: (form.get(k) or "").strip() for k in STUDENT_BIO_FIELDS}
+
 @app.post("/admin/students")
 async def admin_student_create(request: Request):
     a = get_admin(request)
@@ -2396,6 +2478,7 @@ async def admin_student_create(request: Request):
     if avatar_emoji not in AVATAR_IDS: avatar_emoji = "fox"
     teacher_id = (form.get("teacher_id") or "").strip()
     tid = int(teacher_id) if teacher_id.isdigit() else None
+    bio = _extract_student_bio(form)
     if not full_name or "@" not in email:
         return admin_students_page(request, a, error="A name and a valid email are required.")
     if password and password_problem(password):
@@ -2408,8 +2491,10 @@ async def admin_student_create(request: Request):
         if email_in_use(conn, email):
             return admin_students_page(request, a,
                 error="An account with that email already exists (as a student, teacher, parent or admin).")
-        student_id = conn.execute("INSERT INTO students (full_name,email,password_hash,avatar_emoji,dob,grade,must_change_password) VALUES (?,?,?,?,?,?,1)",
-            (full_name, email, hash_password(password), avatar_emoji, form.get("dob") or "", form.get("grade") or "")).lastrowid
+        cols = ["full_name", "email", "password_hash", "avatar_emoji", "dob", "grade", "must_change_password", *STUDENT_BIO_FIELDS]
+        placeholders = ",".join("?" for _ in cols)
+        vals = [full_name, email, hash_password(password), avatar_emoji, (form.get("dob") or "").strip(), (form.get("grade") or "").strip(), 1, *[bio[k] for k in STUDENT_BIO_FIELDS]]
+        student_id = conn.execute(f"INSERT INTO students ({','.join(cols)}) VALUES ({placeholders})", vals).lastrowid
         _, conflict = enrol_and_schedule(conn, student_id, full_name, form.get("class_id"), tid, day_times,
             form.get("meeting_link") or "", form.get("start_date") or "")
         if conflict:
@@ -2653,19 +2738,25 @@ def admin_student_detail(request: Request, student_id: int):
         error=request.query_params.get("error"), success=request.query_params.get("success")))
 
 @app.post("/admin/students/{student_id}/edit")
-def admin_student_edit(request: Request, student_id: int, full_name: str = Form(...), email: str = Form(...),
-                       grade: str = Form(""), dob: str = Form(""), avatar_emoji: str = Form("fox")):
+async def admin_student_edit(request: Request, student_id: int):
     a = get_admin(request)
     if not a: return RedirectResponse("/admin/login")
-    full_name, email = full_name.strip(), email.strip().lower()
+    form = await request.form()
+    full_name = (form.get("full_name") or "").strip()
+    email = (form.get("email") or "").strip().lower()
+    grade = (form.get("grade") or "").strip()
+    dob = (form.get("dob") or "").strip()
+    avatar_emoji = form.get("avatar_emoji") or "fox"
+    bio = _extract_student_bio(form)
     if avatar_emoji not in AVATAR_IDS: avatar_emoji = "fox"
     if not full_name or "@" not in email:
         return RedirectResponse(f"/admin/students/{student_id}?error={quote('Name and a valid email are required.')}", status_code=303)
     with get_db() as conn:
         if email_in_use(conn, email, exclude=("students", student_id)):
             return RedirectResponse(f"/admin/students/{student_id}?error={quote('Another account already uses that email.')}", status_code=303)
-        conn.execute("UPDATE students SET full_name=?, email=?, grade=?, dob=?, avatar_emoji=? WHERE id=?",
-            (full_name, email, grade.strip(), dob, avatar_emoji, student_id))
+        set_clause = "full_name=?, email=?, grade=?, dob=?, avatar_emoji=?, " + ", ".join(f"{k}=?" for k in STUDENT_BIO_FIELDS)
+        vals = [full_name, email, grade, dob, avatar_emoji, *[bio[k] for k in STUDENT_BIO_FIELDS], student_id]
+        conn.execute(f"UPDATE students SET {set_clause} WHERE id=?", vals)
     log_activity("admin", a["id"], a["full_name"], "edit_student", f"{full_name} <{email}>")
     return RedirectResponse(f"/admin/students/{student_id}?success={quote('Student details saved.')}", status_code=303)
 
@@ -2736,11 +2827,14 @@ def admin_parent_detail(request: Request, parent_id: int):
         error=request.query_params.get("error"), success=request.query_params.get("success")))
 
 @app.post("/admin/parents/{parent_id}/edit")
-def admin_parent_edit(request: Request, parent_id: int, full_name: str = Form(...), email: str = Form(...),
-                      phone: str = Form("")):
+async def admin_parent_edit(request: Request, parent_id: int):
     a = get_admin(request)
     if not a: return RedirectResponse("/admin/login")
-    full_name, email, phone = full_name.strip(), email.strip().lower(), phone.strip()[:30]
+    form = await request.form()
+    full_name = (form.get("full_name") or "").strip()
+    email = (form.get("email") or "").strip().lower()
+    phone = (form.get("phone") or "").strip()[:30]
+    bio = _extract_bio(form, PARENT_BIO_FIELDS)
     back = f"/admin/parents/{parent_id}"
     if not full_name or "@" not in email:
         return RedirectResponse(f"{back}?error={quote('Name and a valid email are required.')}", status_code=303)
@@ -2749,7 +2843,9 @@ def admin_parent_edit(request: Request, parent_id: int, full_name: str = Form(..
     with get_db() as conn:
         if email_in_use(conn, email, exclude=("parents", parent_id)):
             return RedirectResponse(f"{back}?error={quote('Another account already uses that email.')}", status_code=303)
-        conn.execute("UPDATE parents SET full_name=?, email=?, phone=? WHERE id=?", (full_name, email, phone, parent_id))
+        set_clause = "full_name=?, email=?, phone=?, " + ", ".join(f"{k}=?" for k in PARENT_BIO_FIELDS)
+        vals = [full_name, email, phone, *[bio[k] for k in PARENT_BIO_FIELDS], parent_id]
+        conn.execute(f"UPDATE parents SET {set_clause} WHERE id=?", vals)
     log_activity("admin", a["id"], a["full_name"], "edit_parent", f"{full_name} <{email}>")
     return RedirectResponse(f"{back}?success={quote('Parent details saved.')}", status_code=303)
 
@@ -2785,12 +2881,16 @@ def admin_parent_unlink(request: Request, parent_id: int, student_id: int):
     return RedirectResponse(f"/admin/parents/{parent_id}?success={quote(name + ' unlinked (their student profile is kept).')}", status_code=303)
 
 @app.post("/admin/parents")
-def admin_parent_create(request: Request, full_name: str = Form(...), email: str = Form(...),
-                         password: str = Form(""), student_ids: list[str] = Form([]), phone: str = Form(""),
-                         send_email_now: str = Form("")):
+async def admin_parent_create(request: Request):
     a = get_admin(request)
     if not a: return RedirectResponse("/admin/login")
-    full_name, email, password = full_name.strip(), email.strip().lower(), (password or "").strip()
+    form = await request.form()
+    full_name = (form.get("full_name") or "").strip()
+    email = (form.get("email") or "").strip().lower()
+    password = (form.get("password") or "").strip()
+    phone = (form.get("phone") or "").strip()[:30]
+    student_ids = form.getlist("student_ids")
+    bio = _extract_bio(form, PARENT_BIO_FIELDS)
     if not full_name or "@" not in email:
         return admin_parents_page(request, a, error="A name and a valid email are required.")
     if password and password_problem(password):
@@ -2800,8 +2900,10 @@ def admin_parent_create(request: Request, full_name: str = Form(...), email: str
         if email_in_use(conn, email):
             return admin_parents_page(request, a,
                 error="An account with that email already exists (as a student, teacher, parent or admin).")
-        parent_id = conn.execute("INSERT INTO parents (full_name,email,password_hash,phone,must_change_password) VALUES (?,?,?,?,1)",
-            (full_name, email, hash_password(password), phone.strip()[:30])).lastrowid
+        cols = ["full_name", "email", "password_hash", "phone", "must_change_password", *PARENT_BIO_FIELDS]
+        placeholders = ",".join("?" for _ in cols)
+        vals = [full_name, email, hash_password(password), phone, 1, *[bio[k] for k in PARENT_BIO_FIELDS]]
+        parent_id = conn.execute(f"INSERT INTO parents ({','.join(cols)}) VALUES ({placeholders})", vals).lastrowid
         for sid in student_ids:
             if str(sid).isdigit():
                 conn.execute("INSERT OR IGNORE INTO parent_students (parent_id,student_id) VALUES (?,?)", (parent_id, int(sid)))
@@ -3647,7 +3749,7 @@ def admin_attendance_export(request: Request, date_from: str = "", date_to: str 
     if not a: return RedirectResponse("/admin/login")
     date_from, date_to, cid = _report_params(date_from, date_to, class_id)
     with get_db() as conn:
-        rows, students, _, _ = _attendance_report(conn, date_from, date_to, cid, q.strip(), status)
+        rows, students, trend, _ = _attendance_report(conn, date_from, date_to, cid, q.strip(), status)
     buf = io.StringIO()
     w = csv.writer(buf)
     if kind == "marks":
@@ -3655,11 +3757,18 @@ def admin_attendance_export(request: Request, date_from: str = "", date_to: str 
         for r in rows:
             w.writerow([r["att_date"], r["start_time"] or "", r["full_name"], r["member_id"] or "", r["class_name"] or "",
                         r["status"].title(), r["marked_by"] or "", r["notes"] or ""])
+    elif kind == "daily":
+        w.writerow(["Date", "Present", "Late", "Absent", "Total Marked", "Attendance %"])
+        for d in trend:
+            total_d = (d.get("present") or 0) + (d.get("late") or 0) + (d.get("absent") or 0)
+            w.writerow([d["date"], d.get("present", 0), d.get("late", 0), d.get("absent", 0), total_d, d.get("rate", "")])
     else:
-        w.writerow(["Student", "Student ID", "Grade", "Classes", "Present", "Late", "Absent", "Classes marked", "Attendance %", "Last absence"])
+        w.writerow(["Student", "Student ID", "Grade", "Classes", "Present", "Late", "Absent", "Classes marked", "Attendance %", "Standing", "Last absence"])
         for p in students:
+            rate = p["rate"]
+            standing = "No data" if rate is None else ("At Risk" if rate < 75 else ("Watch" if rate < 90 else "On Track"))
             w.writerow([p["name"], p["member_id"], p["grade"], p["classes"], p["present"], p["late"], p["absent"], p["total"],
-                        "" if p["rate"] is None else p["rate"], p["last_absent"]])
+                        "" if rate is None else rate, standing, p["last_absent"]])
     log_activity("admin", a["id"], a["full_name"], "export_attendance", f"{kind} {date_from}..{date_to}")
     name = f"attendance-{kind}-{date_from}-to-{date_to}.csv"
     return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
@@ -4046,6 +4155,7 @@ def save_session(conn, session, form, actor_role, actor_name, freeze=False):
     if not session["students"]:
         return "No students are scheduled in this class."
     tt_id, cid, d = session["timetable_id"], session["class_id"], session["att_date"]
+    corr_reason = (form.get("correction_reason") or "").strip()[:200]
     for s in session["students"]:
         sid = s["id"]
         status = form.get(f"status_{sid}") or form.get(f"status_{cid}_{sid}") or "present"
@@ -4063,19 +4173,22 @@ def save_session(conn, session, form, actor_role, actor_name, freeze=False):
              status, rating, notes, actor_name))
         rec_id = conn.execute("SELECT id FROM attendance WHERE student_id=? AND class_id=? AND att_date=? AND timetable_id=?",
             (sid, cid, d, tt_id)).fetchone()["id"]
+        audit_detail = notes
+        if old and corr_reason:
+            audit_detail = f"{notes} [Reason: {corr_reason}]".strip() if notes else f"Reason: {corr_reason}"
         if not old:
             audit_attendance(conn, "marked", rec_id, sid, cid, tt_id, d, "", status, actor_role, actor_name, notes)
         elif old["status"] != status or (old["notes"] or "") != notes or old["behavior_rating"] != rating:
-            audit_attendance(conn, "changed", rec_id, sid, cid, tt_id, d, old["status"], status, actor_role, actor_name, notes)
+            audit_attendance(conn, "changed", rec_id, sid, cid, tt_id, d, old["status"], status, actor_role, actor_name, audit_detail)
         if status in ("absent", "late") and (not old or old["status"] != status):
-            alert_parents_attendance(conn, sid, s.get("full_name") or "Your child", session, status)
+            alert_parents_attendance(conn, sid, s.get("full_name") or "Your child", session, status, notes)
     if freeze:
         set_session_lock(conn, session, True, actor_role, actor_name)
     return None
 
-def alert_parents_attendance(conn, student_id, student_name, session, status):
-    """Automatic note to every parent linked to the student when they are marked absent
-    or late (shown in the parent's notifications). One note per class per day."""
+def alert_parents_attendance(conn, student_id, student_name, session, status, remarks=""):
+    """Automatic note (and email when SMTP is configured) to every parent linked to the
+    student when they are marked absent or late."""
     when = session["att_date"]
     try:
         when = datetime.strptime(when, "%Y-%m-%d").strftime("%a %d %b")
@@ -4084,9 +4197,26 @@ def alert_parents_attendance(conn, student_id, student_name, session, status):
     subject = session.get("subject") or session.get("class_name") or "class"
     first = (student_name or "Your child").split(" ")[0]
     title = f"{first} was {'absent from' if status == 'absent' else 'late to'} {subject}"
-    body = f"{when}, {session.get('start_time') or ''}. If this is unexpected, please contact the school on the Help Desk."
-    for r in conn.execute("SELECT parent_id FROM parent_students WHERE student_id=?", (student_id,)).fetchall():
-        notify_user(conn, "parent", r["parent_id"], title, body.replace(", .", "."))
+    time_part = f", {session.get('start_time')}" if session.get("start_time") else ""
+    remark_part = f" Remark: {remarks}." if remarks else ""
+    body = f"{when}{time_part}.{remark_part} If this is unexpected, please contact the school on the Help Desk."
+    parents = conn.execute(
+        """SELECT p.id, p.email, p.full_name FROM parent_students ps
+           JOIN parents p ON p.id=ps.parent_id WHERE ps.student_id=?""",
+        (student_id,),
+    ).fetchall()
+    for r in parents:
+        notify_user(conn, "parent", r["id"], title, body)
+        if email_configured() and r["email"]:
+            try:
+                send_email_notice(
+                    r["email"],
+                    f"TarvyX Attendance Alert: {title}",
+                    f"Hi {r['full_name'] or 'Parent'},\n\n{title} ({when}{time_part}).{remark_part}\n"
+                    "If this is unexpected, please contact the school via the Parent Portal Help Desk.\n\n— TarvyX Edu-Tech",
+                )
+            except Exception:
+                pass
 
 def set_session_lock(conn, session, lock, actor_role, actor_name):
     tt_id, cid, d = session["timetable_id"], session["class_id"], session["att_date"]

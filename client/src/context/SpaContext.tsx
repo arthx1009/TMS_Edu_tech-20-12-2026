@@ -24,6 +24,32 @@ interface SpaContextValue {
 
 const SpaContext = createContext<SpaContextValue | null>(null);
 
+const OFFLINE_AUTH_TEMPLATES: Record<string, string> = {
+  "/login": "login.html",
+  "/teacher/login": "teacher_login.html",
+  "/parent/login": "parent_login.html",
+  "/admin/login": "admin_login.html",
+  "/forgot-password": "forgot_password.html",
+};
+
+function offlineAuthPayload(href: string, message: string): SpaPayload | null {
+  const [pathname, rawQuery = ""] = href.split("?");
+  const tpl = OFFLINE_AUTH_TEMPLATES[pathname];
+  if (!tpl) return null;
+  const qs = new URLSearchParams(rawQuery);
+  return {
+    template: tpl,
+    path: pathname,
+    query: rawQuery,
+    context: {
+      error: message,
+      role: qs.get("role") || "student",
+      step: "email",
+    },
+    globals: DEFAULT_GLOBALS,
+  };
+}
+
 export function SpaProvider({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -79,10 +105,19 @@ export function SpaProvider({ children }: { children: React.ReactNode }) {
           }
         } else if (res.isHtmlFallback) {
           window.location.href = href;
+        } else {
+          setError(`Unexpected response (${res.status}) while loading ${href}.`);
         }
       } catch (e: any) {
         if (reqId !== activeReqRef.current) return;
-        setError(e?.message || "Could not load this page. Please check your connection.");
+        const msg = e?.message || "Could not load this page. Please check your connection.";
+        const fallback = offlineAuthPayload(href, msg);
+        if (fallback) {
+          setPayload(fallback);
+          setError(null);
+        } else {
+          setError(msg);
+        }
       } finally {
         if (reqId === activeReqRef.current) setLoading(false);
       }

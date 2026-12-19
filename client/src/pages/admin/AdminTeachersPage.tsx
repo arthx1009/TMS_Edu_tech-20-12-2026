@@ -3,6 +3,7 @@ import { AdminLayout } from "@/components/layout/AdminLayout";
 import { Icon } from "@/components/Icon";
 import { AccountFields } from "@/components/AccountFields";
 import { CredentialsCard } from "@/components/CredentialsCard";
+import { BioRow, TeacherBioFields, formatAddress } from "@/components/BioDataFields";
 import type { SpaPayload } from "@/types/spa";
 
 export function AdminTeachersPage({ payload }: { payload: SpaPayload }) {
@@ -17,7 +18,7 @@ export function AdminTeachersPage({ payload }: { payload: SpaPayload }) {
       {c.error && <div className="card" style={{ marginBottom: 14, border: "1px solid var(--coral)", color: "var(--coral)" }}>{c.error}</div>}
       {c.success && <div className="card" style={{ marginBottom: 14, border: "1px solid var(--green)", color: "var(--green)" }}>{c.success}</div>}
 
-      <div className="g2" style={{ gridTemplateColumns: "1fr 320px", alignItems: "start" }}>
+      <div className="g2" style={{ gridTemplateColumns: "1fr 440px", alignItems: "start" }}>
         <div className="card">
           <div className="card-head"><div className="card-head-left"><Icon name="teacher" size={18} /> All Teachers ({teachers.length})</div></div>
           {teachers.length > 0 ? teachers.map((t) => (
@@ -42,6 +43,32 @@ export function AdminTeachersPage({ payload }: { payload: SpaPayload }) {
                   <form method="post" action={`/admin/teachers/${t.id}/delete`} style={{ margin: 0 }} data-confirm={`Delete ${t.full_name}? This cannot be undone.`}>
                     <button className="btn btn-ghost btn-xs" type="submit" style={{ color: "var(--coral)" }}><Icon name="trash" size={14} /> Delete</button>
                   </form>
+                </div>
+
+                <div style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px" }}>
+                  <div style={{ fontSize: ".76rem", color: "var(--gray3)", textTransform: "uppercase", marginBottom: 6 }}>Bio Data</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: "4px 10px", fontSize: ".8rem" }}>
+                    <BioRow label="Phone" value={[t.phone, t.alternate_phone].filter(Boolean).join(" · ")} />
+                    <BioRow label="Date of birth" value={t.dob} />
+                    <BioRow label="Gender" value={t.gender} />
+                    <BioRow label="Blood group" value={t.blood_group} />
+                    <BioRow label="Nationality" value={t.nationality} />
+                    <BioRow label="Qualification" value={t.qualification} />
+                    <BioRow label="Experience" value={t.experience_years ? `${t.experience_years} yrs` : ""} />
+                    <BioRow label="Department" value={t.department} />
+                    <BioRow label="Specialization" value={t.specialization} />
+                    <BioRow label="Employee code" value={t.employee_code} />
+                    <BioRow label="Address" value={formatAddress(t)} />
+                    <BioRow label="Emergency contact" value={[t.emergency_contact_name, t.emergency_contact_phone].filter(Boolean).join(" · ")} />
+                    <BioRow label="Bio / Remarks" value={t.bio_notes} />
+                  </div>
+                  <details style={{ marginTop: 10 }}>
+                    <summary style={{ cursor: "pointer", color: "var(--purple)", fontSize: ".8rem", fontWeight: 600 }}>Edit bio data &amp; details</summary>
+                    <form method="post" action={`/admin/teachers/${t.id}/edit`} style={{ marginTop: 10 }}>
+                      <TeacherBioFields defaults={t} includeEmail={false} />
+                      <button className="btn btn-purple btn-xs" type="submit">Save Bio Data</button>
+                    </form>
+                  </details>
                 </div>
 
                 <div style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px" }}>
@@ -92,12 +119,9 @@ export function AdminTeachersPage({ payload }: { payload: SpaPayload }) {
         </div>
 
         <div className="card">
-          <div className="card-head"><div className="card-head-left"><Icon name="teacher" size={18} /> Add Teacher</div></div>
+          <div className="card-head"><div className="card-head-left"><Icon name="teacher" size={18} /> Add Teacher (Full Bio Data)</div></div>
           <form method="post" action="/admin/teachers">
-            <div className="field"><label>Full Name</label><input className="inp" name="full_name" required autoComplete="off" placeholder="First and last name" /></div>
-            <div className="field"><label>Email</label><input className="inp" type="email" name="email" required autoComplete="off" placeholder="name@example.com" /></div>
-            <div className="field"><label>Subject</label><input className="inp" name="subject" placeholder="e.g. Mathematics" defaultValue="General" /></div>
-            <div className="field"><label>Contact number <span className="opt">(optional)</span></label><input className="inp" type="tel" name="phone" placeholder="+91 98765 43210" /></div>
+            <TeacherBioFields />
             <AccountFields prefix="TCH" emailReady={payload.globals.email_ready} />
             <button className="btn btn-purple" style={{ width: "100%", justifyContent: "center" }} type="submit"><Icon name="plus" size={16} /> Create Teacher</button>
           </form>

@@ -69,13 +69,38 @@ export async function fetchSpaPage(url: string, init?: RequestInit): Promise<Spa
     };
   }
 
+  if (!res.ok && !ctype.includes("application/json")) {
+    throw new Error(
+      res.status >= 500
+        ? `Backend server returned ${res.status}. Make sure the FastAPI server is running on port 8000.`
+        : `Request failed with status ${res.status}.`
+    );
+  }
+
   // Non-JSON response (e.g. file download or SSR HTML fallback)
+  if (ctype.includes("text/html")) {
+    const html = await res.text();
+    // If we got our own Vite/SPA shell back (backend not intercepting X-TarvyX-SPA), don't loop!
+    if (html.includes('id="root"') && !html.includes("id=\"__TARVYX_INITIAL__\"")) {
+      throw new Error(
+        "Backend API is not responding to SPA requests. Start the FastAPI server (uvicorn main:app --reload)."
+      );
+    }
+    return {
+      payload: null,
+      finalUrl,
+      redirected: res.redirected,
+      status: res.status,
+      isHtmlFallback: true,
+    };
+  }
+
   return {
     payload: null,
     finalUrl,
     redirected: res.redirected,
     status: res.status,
-    isHtmlFallback: ctype.includes("text/html"),
+    isHtmlFallback: false,
   };
 }
 
