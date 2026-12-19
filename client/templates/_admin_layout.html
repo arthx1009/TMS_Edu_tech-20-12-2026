@@ -1,0 +1,104 @@
+{% from "_brand.html" import brand %}
+{% from "_account_menu.html" import account_menu %}
+<!DOCTYPE html>
+{% from "_admin_icons.html" import admin_icon %}
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<title>{% block page_title %}{% set _pt = self.title()|striptags|trim %}{% if _pt %}{{ _pt }} · {% endif %}Admin Console{% endblock %} · TarvyX</title>
+<link rel="stylesheet" href="/static/css/tokens.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/css/app.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/css/tt-status.css?v={{ asset_v }}">
+{% block head %}{% endblock %}
+<link rel="stylesheet" href="/static/css/theme.css?v={{ asset_v }}">
+</head>
+<body class="admin-portal">
+<div class="shell">
+
+  <aside class="sidebar admin-sidebar" id="sidebar" aria-label="Admin navigation">
+    <div class="sb-logo-row has-brand">
+      <a class="sb-brand-wrap" href="/admin" aria-label="Admin Console home">{{ brand("sm") }}<span class="sb-portal">Admin Console</span></a>
+      <button class="sb-close" type="button" data-nav-close aria-label="Close menu">{{ icon('x', 18) }}</button>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="nav-label">Overview</div>
+      <a href="/admin" class="nav-a {% if page=='dashboard' %}on{% endif %}">{{ icon('dashboard') }}<span class="nav-tip">Dashboard</span></a>
+      {% if perms.analytics != 'none' %}<a href="/admin/analytics" class="nav-a {% if page=='analytics' %}on{% endif %}">{{ icon('analytics') }}<span class="nav-tip">Analytics</span></a>{% endif %}
+      {% if is_master_admin %}
+      <a href="/admin/admins" class="nav-a {% if page=='admins' %}on{% endif %}">{{ icon('admin-management') }}<span class="nav-tip">Admin Management</span></a>
+      {% endif %}
+
+      {% if perms.students != 'none' or perms.teachers != 'none' or perms.parents != 'none' %}<div class="nav-label">People</div>{% endif %}
+      {% if perms.students != 'none' %}<a href="/admin/students" class="nav-a {% if page=='students' %}on{% endif %}">{{ icon('student') }}<span class="nav-tip">Students</span></a>{% endif %}
+      {% if perms.teachers != 'none' %}<a href="/admin/teachers" class="nav-a {% if page=='teachers' %}on{% endif %}">{{ icon('teacher') }}<span class="nav-tip">Teachers</span></a>{% endif %}
+      {% if perms.parents != 'none' %}<a href="/admin/parents" class="nav-a {% if page=='parents' %}on{% endif %}">{{ icon('parents') }}<span class="nav-tip">Parents</span></a>{% endif %}
+
+      {% if perms.classes != 'none' or perms.timetable != 'none' or perms.attendance != 'none' %}<div class="nav-label">Academics</div>{% endif %}
+      {% if perms.classes != 'none' %}<a href="/admin/classes" class="nav-a {% if page=='classes' %}on{% endif %}">{{ icon('classes') }}<span class="nav-tip">Classes</span></a>{% endif %}
+      {% if perms.timetable != 'none' %}<a href="/admin/timetable" class="nav-a {% if page=='timetable' %}on{% endif %}">{{ icon('timetable') }}<span class="nav-tip">Timetable</span></a>{% endif %}
+      {% if perms.timetable != 'none' %}<a href="/admin/teacher-timetable" class="nav-a {% if page=='teacher_timetable' %}on{% endif %}">{{ icon('teacher-timetable') }}<span class="nav-tip">Teacher Timetable</span></a>{% endif %}
+      {% if perms.attendance != 'none' %}<a href="/admin/teacher-attendance" class="nav-a {% if page=='teacher_attendance' %}on{% endif %}">{{ icon('teacher-attendance') }}<span class="nav-tip">Teacher Attendance</span></a>{% endif %}
+      {% if perms.attendance != 'none' %}<a href="/admin/attendance-report" class="nav-a {% if page=='attendance_report' %}on{% endif %}">{{ icon('chart-column') }}<span class="nav-tip">Attendance Reports</span></a>{% endif %}
+
+      {% if is_master_admin or perms.bills != 'none' or perms.notifications != 'none' or perms.tickets != 'none' or perms.activity != 'none' %}<div class="nav-label">Operations</div>{% endif %}
+      {% if perms.bills != 'none' %}<a href="/admin/bills" class="nav-a {% if page=='bills' %}on{% endif %}">{{ icon('parent-bills') }}<span class="nav-tip">Parent Bills</span></a>{% endif %}
+      {% if perms.notifications != 'none' %}<a href="/admin/notifications" class="nav-a {% if page=='notifications' %}on{% endif %}">{{ icon('megaphone') }}<span class="nav-tip">Notifications</span></a>{% endif %}
+      {% if perms.tickets != 'none' %}<a href="/admin/tickets" class="nav-a {% if page=='tickets' %}on{% endif %}">{{ icon('tickets') }}<span class="nav-tip">Support Tickets</span></a>{% endif %}
+      {% if perms.activity != 'none' %}<a href="/admin/activity" class="nav-a {% if page=='activity' %}on{% endif %}">{{ icon('activity') }}<span class="nav-tip">Activity Log</span></a>{% endif %}
+      {% if is_master_admin %}
+      <a href="/admin/system" class="nav-a {% if page=='system' %}on{% endif %}">{{ icon('system') }}<span class="nav-tip">System &amp; Backups</span></a>
+      {% endif %}
+    </nav>
+
+    {% set acct_role = 'Master Admin' if is_master_admin else (admin.designation or 'Administrator') %}
+    {% set acct_items = [('/admin/profile', 'My profile', 'user-round'), ('/admin/change-password', 'Change password', 'key-round')] %}
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="tb-left">
+        <button class="icon-btn mob-btn" id="mob-btn" type="button" data-nav-open aria-label="Open menu">{{ icon('menu', 20) }}</button>
+        <div class="topbar-title">{% block title %}{% endblock %}</div>
+      </div>
+      <div class="tb-right">
+        <button class="icon-btn" type="button" id="themeToggle" data-theme-toggle aria-label="Switch light or dark mode" title="Light / dark mode">{{ icon('moon', 18, 'theme-ic-moon') }}{{ icon('sun', 18, 'theme-ic-sun') }}</button>
+        {{ account_menu('acct-top', admin.full_name, acct_role, admin.email, acct_items, '/admin/logout', 'top') }}
+      </div>
+    </header>
+
+    <div class="page fade-in{% if view_only %} is-view-only{% endif %}">
+      {% if view_only %}
+      <div class="vo-note" role="status">{{ icon('eye', 16) }} <span><b>View only.</b> You can see {{ view_only_area }} but not change it. Ask a Master Admin if you need full access.</span></div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+    {% if view_only %}
+    <script nonce="{{ csp_nonce() }}">
+      // View-only access: switch off everything that would change data (the server refuses it anyway).
+      document.querySelectorAll('.page form').forEach(function (f) {
+        if ((f.getAttribute('method') || 'get').toLowerCase() !== 'post' || f.hasAttribute('data-vo-keep')) return;
+        f.classList.add('vo-off');
+        f.querySelectorAll('input, select, textarea, button').forEach(function (el) {
+          if (el.type === 'hidden') return;
+          el.disabled = true;
+          el.title = 'View only';
+        });
+        f.addEventListener('submit', function (e) { e.preventDefault(); });
+      });
+      document.querySelectorAll('.page [data-modal-open], .page [data-open-modal], .page [data-vo-hide]').forEach(function (el) { el.setAttribute('hidden', ''); });
+    </script>
+    {% endif %}
+  </main>
+</div>
+
+<script nonce="{{ csp_nonce() }}">function confirmAction(msg){ return confirm(msg); }</script>
+<script src="/static/js/shell.js?v={{ asset_v }}"></script>
+<script src="/static/js/premium.js?v={{ asset_v }}"></script>
+<script src="/static/js/flex-select.js?v={{ asset_v }}"></script>
+<script src="/static/js/tt-status.js?v={{ asset_v }}"></script>
+<script src="/static/js/student-picker.js?v={{ asset_v }}" defer></script>
+<script src="/static/js/admin-search.js?v={{ asset_v }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

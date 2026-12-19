@@ -1,0 +1,7 @@
+{# Usage: {% from "_avatar.html" import avatar %}{{ avatar(code, size=32) }}
+   Shows the chosen avatar picture (fox / a1..a12). Anything else (e.g. an old emoji
+   value) falls back to a neutral person icon so no emoji ever appears. #}
+{% macro avatar(code, size=32, cls='') %}
+{%- set src = avatar_src(code) -%}
+{% if src %}<img class="avatar-img {{ cls }}" style="width:{{ size }}px;height:{{ size }}px;" src="{{ src }}" loading="lazy" decoding="async" alt="">{% else %}<span class="avatar-emoji {{ cls }}" style="width:{{ size }}px;height:{{ size }}px;border-radius:50%;background:var(--purple-lt);color:var(--purple);display:inline-flex;align-items:center;justify-content:center;">{{ icon('user', (size * 0.55)|round|int) }}</span>{% endif %}
+{%- endmacro %}

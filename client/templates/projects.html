@@ -1,0 +1,156 @@
+{% extends "_layout.html" %}
+{% from "_course_icons.html" import course_icon %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+{% set tone = {'assigned': ('#8B5CF6', 'rgba(139,92,246,.08)'), 'in-progress': ('#D97706', 'rgba(234,179,8,.08)'),
+               'submitted': ('#3B82F6', 'rgba(59,130,246,.07)'), 'graded': ('#22C55E', 'rgba(34,197,94,.08)')} %}
+<div class="pj-bar">
+  <form method="get" action="/projects" class="pj-filter">
+    <select name="filter_sub" class="inp" aria-label="Subject" onchange="this.form.submit()">
+      <option value="">All subjects</option>
+      {% for s in subjects %}<option value="{{ s }}" {% if filter_sub==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn-ghost btn-sm" type="submit">Filter</button></noscript>
+  </form>
+  <div class="pj-summary">
+    {% for key, label in columns %}<span><b>{{ by_status[key]|length }}</b> {{ label|lower }}</span>{% endfor %}
+  </div>
+  <div class="pj-xp">{{ icon('star', 14) }} Hand in a project = +50 XP</div>
+</div>
+
+{% if submitted %}<div class="card pj-note pj-note--ok" role="status">{{ icon('circle-check', 16) }} Project handed in. Your teacher has been told and will review it. +50 XP</div>{% endif %}
+{% if error %}<div class="card pj-note pj-note--err" role="alert">{{ icon('alert', 16) }} {{ error }}</div>{% endif %}
+
+<div class="kanban pj-board">
+  {% for col, label in columns %}
+  {% set c = tone[col] %}
+  <div class="k-col" style="background:{{ c[1] }};border:1px solid {{ c[0] }}22;">
+    <div class="k-col-head">
+      <div class="k-col-title" style="color:{{ c[0] }}">{{ label }}</div>
+      <div class="k-count" style="background:{{ c[0] }}">{{ by_status[col]|length }}</div>
+    </div>
+    {% for p in by_status[col] %}
+    <article class="hw-card pj-card" id="p{{ p.id }}" data-search="{{ p.title }} {{ p.subject }}">
+      <div class="hw-sub">{{ course_icon(p.subject, 14) }}<span>{{ p.subject or 'Project' }}</span></div>
+      <h3 class="hw-title">{{ p.title }}</h3>
+      <div class="hw-due">{{ icon('user', 13) }} {{ p.assigned_by or 'Your teacher' }}{% if p.assigned_on %} · set {{ p.assigned_on }}{% endif %}</div>
+      {% if p.description %}<p class="hw-desc">{{ p.description }}</p>{% endif %}
+      {% if p.teacher_file_path %}<a href="/{{ p.teacher_file_path }}" target="_blank" rel="noopener" class="pj-link">{{ icon('paperclip', 14) }} Project brief (PDF)</a>{% endif %}
+
+      <div class="pj-progress" aria-label="Progress {{ p.progress or 0 }}%">
+        <div class="prog-wrap"><div class="prog-fill" style="width:{{ p.progress or 0 }}%"></div></div>
+        <span>{{ p.progress or 0 }}%</span>
+      </div>
+
+      {% if col == 'assigned' %}
+      <form method="post" action="/projects/{{ p.id }}/start" class="pj-actions">
+        <button class="btn btn-purple btn-xs" type="submit">{{ icon('play', 14) }} Start project</button>
+      </form>
+      {% elif col == 'in-progress' %}
+      <details class="pj-step">
+        <summary>Update progress</summary>
+        <form method="post" action="/projects/{{ p.id }}/progress" class="pj-range">
+          <input type="range" name="progress" min="0" max="90" step="10" value="{{ [p.progress or 0, 90]|min }}" aria-label="How far along are you?"
+                 oninput="this.nextElementSibling.textContent=this.value+'%'"><output>{{ [p.progress or 0, 90]|min }}%</output>
+          <button class="btn btn-ghost btn-xs" type="submit">Save</button>
+        </form>
+      </details>
+      <details class="pj-step" open>
+        <summary>Hand it in</summary>
+        <form method="post" action="/projects/submit" enctype="multipart/form-data" class="pj-submit">
+          <input type="hidden" name="project_id" value="{{ p.id }}">
+          <label class="drop-zone pj-drop" data-drop>
+            <input type="file" name="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.mp4,.txt">
+            <span class="pj-drop-label">{{ icon('upload', 15) }} Drop your file here or <strong>browse</strong></span>
+          </label>
+          <button class="btn btn-purple btn-xs pj-send" type="submit" disabled>{{ icon('send', 14) }} Hand in project</button>
+        </form>
+      </details>
+      {% else %}
+      <div class="pj-done">
+        {% if p.file_path %}<a href="{{ p.file_path }}" target="_blank" rel="noopener" class="pj-link">{{ icon('paperclip', 14) }} {{ p.file_name or 'Your submission' }}</a>{% endif %}
+        <span class="pj-when">Handed in{% if p.submitted_on %} {{ p.submitted_on }}{% endif %}</span>
+      </div>
+      {% if p.feedback or p.stars %}
+      <div class="feedback-box">
+        <div class="pj-fb-head">{{ icon('message', 14) }} Teacher feedback
+          {% if p.stars %}<span class="pj-stars" aria-label="{{ p.stars }} out of 5 stars">{% for i in range(5) %}<span class="{{ 'on' if i < p.stars else '' }}">★</span>{% endfor %}</span>{% endif %}</div>
+        {% if p.feedback %}<p>{{ p.feedback }}</p>{% endif %}
+      </div>
+      {% elif col == 'submitted' %}
+      <p class="pj-wait">Waiting for your teacher's review. You can still replace the file:</p>
+      <form method="post" action="/projects/submit" enctype="multipart/form-data" class="pj-submit">
+        <input type="hidden" name="project_id" value="{{ p.id }}">
+        <label class="drop-zone pj-drop" data-drop>
+          <input type="file" name="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.mp4,.txt">
+          <span class="pj-drop-label">{{ icon('upload', 15) }} Replace file</span>
+        </label>
+        <button class="btn btn-ghost btn-xs pj-send" type="submit" disabled>Upload new version</button>
+      </form>
+      {% endif %}
+      {% endif %}
+    </article>
+    {% else %}
+    <div class="pj-empty">{% if col == 'assigned' %}No new projects{% elif col == 'in-progress' %}Nothing in progress{% elif col == 'submitted' %}Nothing waiting for review{% else %}No reviews yet{% endif %}</div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% if not projects %}<p class="pj-none">No projects yet. When your teacher sets one, it appears under “Not started”.</p>{% endif %}
+
+<style>
+.pj-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.pj-filter .inp{width:auto;padding:7px 12px}
+.pj-summary{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--gray3)}
+.pj-summary b{color:var(--white)}
+.pj-xp{margin-left:auto;display:inline-flex;gap:6px;align-items:center;background:var(--coral-lt);border-radius:6px;padding:6px 12px;font-size:.76rem;font-weight:700;color:var(--coral2)}
+.pj-note{display:flex;gap:8px;align-items:center;margin-bottom:14px;font-size:.88rem}
+.pj-note--ok{border:1px solid #86D19E!important;color:#15803D}
+.pj-note--err{border:1px solid #F3A6A6!important;color:#B42318}
+.pj-board{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pj-card .hw-title{font-size:.95rem;margin:2px 0 4px}
+.pj-card .hw-desc{white-space:pre-line}
+.pj-link{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:600;color:var(--purple);margin:4px 0;text-decoration:none;overflow-wrap:anywhere}
+.pj-progress{display:flex;align-items:center;gap:8px;margin:8px 0}
+.pj-progress .prog-wrap{flex:1}
+.pj-progress span{font-size:.72rem;color:var(--gray3);min-width:32px;text-align:right}
+.pj-actions{margin:6px 0 0}
+.pj-step{margin-top:8px;border-top:1px solid var(--border);padding-top:8px}
+.pj-step summary{cursor:pointer;font-size:.78rem;font-weight:700;color:var(--white)}
+.pj-range{display:flex;align-items:center;gap:8px;margin-top:8px}
+.pj-range input{flex:1;accent-color:var(--coral)}
+.pj-range output{font-size:.74rem;color:var(--gray3);min-width:32px}
+.pj-submit{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.pj-drop{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:64px;cursor:pointer;font-size:.78rem}
+.pj-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.pj-drop.has-file{border-color:var(--coral)!important;color:var(--white)}
+.pj-done{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.pj-when{font-size:.72rem;color:var(--gray3)}
+.pj-wait{font-size:.76rem;color:var(--gray3);margin:8px 0 0}
+.pj-fb-head{display:flex;align-items:center;gap:6px;font-size:.72rem;font-weight:700;color:#15803D;margin-bottom:4px}
+.pj-stars{margin-left:auto;letter-spacing:1px;color:#D0D5DD;font-size:.9rem}
+.pj-stars .on{color:#F59E0B}
+.feedback-box p{margin:0;font-size:.82rem}
+.pj-empty{text-align:center;padding:18px 10px;color:var(--gray3);font-size:.78rem;background:var(--card);border-radius:6px;border:1px dashed var(--border)}
+.pj-none{text-align:center;color:var(--gray3);margin-top:18px}
+@media (max-width:1200px){.pj-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.pj-board{grid-template-columns:1fr}.pj-xp{margin-left:0}}
+</style>
+{% endblock %}
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+document.querySelectorAll('[data-drop]').forEach(function (zone) {
+  var input = zone.querySelector('input[type=file]'), label = zone.querySelector('.pj-drop-label'),
+      btn = zone.closest('form').querySelector('.pj-send');
+  function show(f) {
+    if (!f) return;
+    label.textContent = f.name + ' (' + Math.max(1, Math.round(f.size / 1024)) + ' KB)';
+    zone.classList.add('has-file'); btn.disabled = false;
+  }
+  input.addEventListener('change', function () { show(input.files[0]); });
+  ['dragover', 'dragenter'].forEach(function (ev) { zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { zone.addEventListener(ev, function () { zone.classList.remove('over'); }); });
+  zone.addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(input.files[0]); } });
+});
+</script>
+{% endblock %}

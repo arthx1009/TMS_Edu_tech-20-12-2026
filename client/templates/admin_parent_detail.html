@@ -1,0 +1,72 @@
+{% extends "_admin_layout.html" %}
+{% from "_student_picker.html" import student_picker %}
+{% from "_admin_icons.html" import admin_icon %}
+{% from "_avatar.html" import avatar %}
+{% block title %}{{ parent.full_name }}{% endblock %}
+{% block content %}
+<a href="/admin/parents" style="display:inline-block;margin-bottom:14px;color:var(--purple);font-size:.86rem;text-decoration:none;">← Back to All Parents</a>
+{% if error %}<div class="card" style="margin-bottom:14px;border:1px solid var(--coral);color:var(--coral);">{{ admin_icon('disabled-account', 20) }} {{ error }}</div>{% endif %}
+{% if success %}<div class="card" style="margin-bottom:14px;border:1px solid var(--green);color:var(--green);">{{ admin_icon('student-login', 20) }} {{ success }}</div>{% endif %}
+
+<div class="stat-row">
+  <div class="stat-card sc1"><span class="stat-ico">{{ admin_icon('parents', 42) }}</span><div class="stat-val" style="font-size:1.1rem;">{{ parent.full_name }}</div><div class="stat-lbl">Parent</div></div>
+  <div class="stat-card sc2"><span class="stat-ico">{{ admin_icon('student', 42) }}</span><div class="stat-val">{{ children|length }}</div><div class="stat-lbl">Linked child(ren)</div></div>
+  <div class="stat-card sc3"><span class="stat-ico">{{ admin_icon('pending-bill', 42) }}</span><div class="stat-val">₹{{ '{:,.0f}'.format(bills.pending) }}</div><div class="stat-lbl">Parent Bills due</div></div>
+  <div class="stat-card sc4"><span class="stat-ico">{{ admin_icon('disabled-account' if parent.status!='active' else 'student-login', 42) }}</span><div class="stat-val" style="font-size:1.1rem;">{{ parent.status|capitalize }}</div><div class="stat-lbl">Account</div></div>
+</div>
+
+<div class="g2" style="align-items:start;">
+  <div class="card">
+    <div class="card-head"><div class="card-head-left">{{ admin_icon('parents', 28) }} Parent Details</div></div>
+    <div style="display:grid;grid-template-columns:130px 1fr;gap:6px 10px;font-size:.86rem;margin-bottom:12px;">
+      <span style="color:var(--gray3);">Name</span><span style="color:var(--white);">{{ parent.full_name }}</span>
+      <span style="color:var(--gray3);">Email</span><span style="color:var(--white);">{{ parent.email }}</span>
+      <span style="color:var(--gray3);">Contact number</span><span style="color:var(--white);">{{ parent.phone or '—' }}</span>
+      <span style="color:var(--gray3);">Children</span><span style="color:var(--white);">{{ children|map(attribute='full_name')|join(', ') or 'None linked yet' }}</span>
+    </div>
+    <details>
+      <summary style="cursor:pointer;color:var(--purple);font-size:.84rem;font-weight:600;">{{ admin_icon('edit-student', 20) }} Edit details</summary>
+      <form method="post" action="/admin/parents/{{ parent.id }}/edit" style="margin-top:10px;">
+        <div class="field"><label>Full Name</label><input class="inp" name="full_name" value="{{ parent.full_name }}" required></div>
+        <div class="field"><label>Email</label><input class="inp" type="email" name="email" value="{{ parent.email }}" required></div>
+        <div class="field"><label>Contact number</label><input class="inp" type="tel" name="phone" value="{{ parent.phone or '' }}" placeholder="+91 98765 43210"></div>
+        <button class="btn btn-purple btn-sm" type="submit">Save Details</button>
+      </form>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div class="card-head-left">{{ admin_icon('parents-alt', 28) }} Link Another Child</div></div>
+    {% if available %}
+    <form method="post" action="/admin/parents/{{ parent.id }}/link">
+      <div class="field"><label>Students (Ctrl/Cmd-click for several)</label>
+        {{ student_picker(available, required=True, empty='Every student is already linked to this parent.') }}
+      </div>
+      <button class="btn btn-purple btn-sm" type="submit">{{ admin_icon('parents-alt', 20) }} Link Selected</button>
+    </form>
+    {% else %}<p style="color:var(--gray3);font-size:.84rem;">Every student is already linked to this parent.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <div class="card-head"><div class="card-head-left">{{ admin_icon('students-group', 28) }} Linked Children ({{ children|length }})</div></div>
+  {% for c in children %}
+  <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+    {{ avatar(c.avatar_emoji, size=36) }}
+    <div style="flex:1;min-width:200px;">
+      <a href="/admin/students/{{ c.id }}" style="font-weight:600;color:var(--white);text-decoration:none;">{{ c.full_name }}</a>{% if c.member_id %} <span class="sp-id">{{ c.member_id }}</span>{% endif %}
+      <span style="font-size:.76rem;color:var(--gray3);"> · {{ c.email }} · {{ c.grade or '—' }}</span>
+      <div style="font-size:.74rem;color:var(--gray2);margin-top:3px;">
+        {{ admin_icon('classes', 18) }} {% for e in c.enrolments %}{{ e.class_name }}{% if e.teacher_name %} ({{ e.teacher_name }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}No active course{% endfor %}
+        {% if c.other_parents %} · {{ admin_icon('parents', 18) }} also linked to {{ c.other_parents|join(', ') }}{% endif %}
+      </div>
+    </div>
+    <span class="tag {% if c.status=='active' %}tag-green{% else %}tag-coral{% endif %}">{{ c.status }}</span>
+    <form method="post" action="/admin/parents/{{ parent.id }}/unlink/{{ c.id }}" style="margin:0;"
+          onsubmit="return confirmAction('Unlink {{ c.full_name }} from {{ parent.full_name }}? The student profile is NOT deleted.')">
+      <button class="btn btn-ghost btn-xs" type="submit" style="color:var(--coral);">{{ admin_icon('delete-student', 20) }} Unlink</button>
+    </form>
+  </div>
+  {% else %}<p style="color:var(--gray3);font-size:.84rem;text-align:center;padding:14px;">No children linked yet — link one above.</p>{% endfor %}
+</div>
+{% endblock %}

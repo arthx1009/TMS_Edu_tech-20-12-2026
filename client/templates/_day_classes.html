@@ -1,0 +1,43 @@
+{# Daily timetable table — one row per scheduled class on `day` (a session from
+   sessions_for()). Today's rows get live colours from tt-status.js; other dates
+   are shown as Completed (past) or Upcoming (future). #}
+{% macro day_classes(sessions, day, today, show_teacher=True, att_link='', admin_icons=False, teacher_icons=False) -%}
+{% from "_admin_icons.html" import admin_icon %}
+{% from "_teacher_icons.html" import teacher_icon %}
+<div style="overflow-x:auto;">
+<table class="dc-table">
+  <thead><tr><th>Time</th><th>Duration</th><th>Course</th><th>Student(s)</th>{% if show_teacher %}<th>Teacher</th>{% endif %}<th>Status</th><th>Attendance</th><th>Meeting</th></tr></thead>
+  <tbody>
+  {% for s in sessions %}
+    {% if day == today %}{% set live = True %}{% else %}{% set live = False %}{% endif %}
+    <tr class="{% if live %}tt-slot{% elif day < today %}st-ended{% else %}st-upcoming{% endif %}" data-day="{{ s.day }}" data-start="{{ s.start_time }}" data-end="{{ s.end_time }}" data-date="{{ s.att_date }}">
+      <td><b>{{ s.start_time }}–{{ s.end_time }}</b><div class="dc-sub">{{ s.att_date }}</div></td>
+      <td>{{ s.duration }}</td>
+      <td>{{ s.subject }}{% if s.class_name and s.class_name != s.subject %}<div class="dc-sub">{{ s.class_name }}</div>{% endif %}</td>
+      <td>{{ s.students|map(attribute='full_name')|join(', ') or '—' }}{% if not s.one_to_one and s.students %}<div class="dc-sub">group · {{ s.students|length }}</div>{% endif %}</td>
+      {% if show_teacher %}<td>{{ s.teacher_name }}</td>{% endif %}
+      <td>{% if live %}<span class="st-label"></span>{% elif day < today %}<span class="dc-pill ended">Completed</span>{% else %}<span class="dc-pill upcoming">Upcoming</span>{% endif %}</td>
+      <td>{% if s.locked %}{% if admin_icons %}{{ admin_icon('change-password', 16) }}{% elif teacher_icons %}{{ teacher_icon('verified', 16) }}{% else %}<span class="ei">{{ icon('lock') }}</span>{% endif %} Frozen{% elif s.marked %}{% if admin_icons %}{{ admin_icon('student-login', 16) }}{% elif teacher_icons %}{{ teacher_icon('present', 16) }}{% else %}<span class="ei">{{ icon('check-circle') }}</span>{% endif %} {{ s.marked }}/{{ s.students|length }}{% else %}—{% endif %}
+          {% if att_link %}<a href="{{ att_link }}{{ s.att_date }}#sess-{{ s.key }}" class="dc-link">Open</a>{% endif %}</td>
+      <td>{% if s.meeting_link %}<a href="{{ s.meeting_link }}" target="_blank" rel="noopener" class="dc-link {% if live %}tt-join{% endif %}">{% if admin_icons %}{{ admin_icon('teacher-timetable', 16) }}{% elif teacher_icons %}{{ teacher_icon('learning-video', 16) }}{% else %}<span class="ei">{{ icon('video') }}</span>{% endif %} Join</a>{% else %}—{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="tt-none" style="text-align:center;padding:16px;">{% if admin_icons %}{{ admin_icon('timetable', 18) }}{% elif teacher_icons %}{{ teacher_icon('schedule', 18) }}{% else %}<span class="ei">{{ icon('lock') }}</span>{% endif %} No class scheduled on this day.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<style>
+  .dc-table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:.82rem;}
+  .dc-table th{text-align:left;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;opacity:.65;padding:4px 10px;}
+  .dc-table td{padding:9px 10px;border-top:1px solid rgba(148,163,184,.2);border-bottom:1px solid rgba(148,163,184,.2);vertical-align:top;}
+  .dc-table td:first-child{border-left:1px solid rgba(148,163,184,.2);border-radius:10px 0 0 10px;}
+  .dc-table td:last-child{border-right:1px solid rgba(148,163,184,.2);border-radius:0 10px 10px 0;}
+  .dc-table tr.st-running td{background:rgba(34,197,94,.14);} .dc-table tr.st-upcoming td{background:rgba(234,179,8,.12);}
+  .dc-table tr.st-ended td{background:rgba(239,68,68,.10);}
+  .dc-sub{font-size:.7rem;opacity:.65;margin-top:2px;}
+  .dc-pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;}
+  .dc-pill.ended{background:#ef4444;color:#fff;} .dc-pill.upcoming{background:#eab308;color:#111;}
+  .dc-link{color:#a78bfa;font-weight:600;margin-left:4px;}
+</style>
+{%- endmacro %}

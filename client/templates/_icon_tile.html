@@ -1,0 +1,9 @@
+{# Shared renderer for the portal icon macros: small sizes → plain line icon,
+   larger sizes → line icon inside a tinted rounded tile. #}
+{% macro icon_tile(name, size=28, tone='', extra_class='') -%}
+  {%- if size <= 22 -%}
+    <span class="ic-plain {{ extra_class }}">{{ icon(name, size) }}</span>
+  {%- else -%}
+    <span class="ic-tile {{ tone }} {{ extra_class }}" style="--tile:{{ size }}px;">{{ icon(name, (size * 0.5)|round|int if size > 30 else 18) }}</span>
+  {%- endif -%}
+{%- endmacro %}

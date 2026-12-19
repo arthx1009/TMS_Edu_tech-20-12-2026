@@ -1,0 +1,40 @@
+{% extends "_layout.html" %}
+{% block title %}My Attendance{% endblock %}
+{% block content %}
+{% set labels = {'present':'Present','absent':'Absent','late':'Late','cancelled':'Cancelled'} %}
+<div class="stat-row">
+  <div class="stat-card sc2">{{ brand_icon('present', 42, 'stat-ico') }}<div class="stat-val">{{ summary.present }}</div><div class="stat-lbl">Present</div></div>
+  <div class="stat-card sc3">{{ brand_icon('absent', 42, 'stat-ico') }}<div class="stat-val">{{ summary.absent }}</div><div class="stat-lbl">Absent</div></div>
+  <div class="stat-card sc4">{{ brand_icon('late', 42, 'stat-ico') }}<div class="stat-val">{{ summary.late }}</div><div class="stat-lbl">Late</div></div>
+  <div class="stat-card sc1">{{ brand_icon('attendance-rate', 42, 'stat-ico') }}<div class="stat-val">{{ summary.pct ~ '%' if summary.pct is not none else '—' }}</div><div class="stat-lbl">Attendance Rate ({{ summary.total }} classes)</div></div>
+</div>
+
+<div class="g2" style="grid-template-columns:1fr 2fr;align-items:start;">
+  <div class="card">
+    <div class="card-head"><div class="card-head-left"><span class="ic-tile dash-heading-icon" style="--tile:34px;">{{ icon('by-class', 17) }}</span>By Class</div></div>
+    {% for c in class_stats %}
+    <div style="padding:9px 0;border-bottom:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;font-size:.86rem;font-weight:600;color:var(--white);">
+        <span>{{ c.name }}</span><span>{{ c.pct ~ '%' if c.pct is not none else '—' }}</span>
+      </div>
+      <div style="font-size:.72rem;color:var(--gray3);margin-top:2px;">{{ c.present }} present · {{ c.absent }} absent · {{ c.late }} late</div>
+    </div>
+    {% else %}<p style="color:var(--gray3);font-size:.84rem;text-align:center;padding:14px;">No classes recorded yet.</p>{% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div class="card-head-left"><span class="ic-tile dash-heading-icon" style="--tile:34px;">{{ icon('attendance-history', 17) }}</span>Attendance History</div></div>
+    {% for r in records %}
+    <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+      <span style="font-size:.78rem;color:var(--gray3);width:92px;">{{ r.att_date }}</span>
+      <span style="font-size:.84rem;color:var(--white);flex:1;min-width:110px;">{{ r.class_name or 'General' }}
+        <span style="font-size:.72rem;color:var(--gray3);">{% if r.start_time %} · {{ r.start_time }}–{{ r.end_time }}{% endif %}{% if r.teacher_name %} · {{ r.teacher_name }}{% endif %}</span></span>
+      <span class="tag {% if r.status=='present' %}tag-green{% elif r.status=='late' %}tag-yellow{% elif r.status=='cancelled' %}tag-gray{% else %}tag-coral{% endif %}">{% if r.status in ['present','absent','late'] %}<span class="ic-plain content-inline-icon">{{ icon(r.status, 14) }}</span>{% endif %}{{ labels.get(r.status, r.status) }}</span>
+      {% if r.locked %}<span title="Confirmed and locked" style="font-size:.74rem;color:var(--gray3);"><span class="ei">{{ icon('lock') }}</span></span>{% endif %}
+      <span style="color:#fbbf24;font-size:.8rem;" title="Behaviour rating">{{ '' * (r.behavior_rating or 0) }}</span>
+      {% if r.notes %}<span style="font-size:.74rem;color:var(--gray3);width:100%;"><span class="ei">{{ icon('notebook') }}</span> {{ r.notes }}</span>{% endif %}
+    </div>
+    {% else %}<p style="color:var(--gray3);font-size:.84rem;text-align:center;padding:14px;">Your teachers haven't marked any attendance for you yet.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

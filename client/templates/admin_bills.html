@@ -1,0 +1,86 @@
+{% extends "_admin_layout.html" %}
+{% from "_admin_icons.html" import admin_icon %}
+{% block title %}Parent Bills{% endblock %}
+{% block content %}
+{% if error %}<div class="card" style="margin-bottom:14px;border:1px solid var(--coral);color:var(--coral);">{{ admin_icon('disabled-account', 20) }} {{ error }}</div>{% endif %}
+{% if success %}<div class="card" style="margin-bottom:14px;border:1px solid var(--green);color:var(--green);">{{ admin_icon('student-login', 20) }} {{ success }}</div>{% endif %}
+
+<div class="stat-row">
+  <div class="stat-card sc2"><span class="stat-ico">{{ admin_icon('bill-wallet', 48) }}</span><div class="stat-val">₹{{ '{:,.0f}'.format(totals.paid) }}</div><div class="stat-lbl">Collected ({{ totals.paid_count }} paid)</div></div>
+  <div class="stat-card sc3"><span class="stat-ico">{{ admin_icon('pending-bill', 48) }}</span><div class="stat-val">₹{{ '{:,.0f}'.format(totals.pending) }}</div><div class="stat-lbl">Pending ({{ totals.pending_count }} unpaid)</div></div>
+  <div class="stat-card sc1"><span class="stat-ico">{{ admin_icon('parent-bills', 48) }}</span><div class="stat-val">₹{{ '{:,.0f}'.format(totals.paid + totals.pending) }}</div><div class="stat-lbl">Total Billed</div></div>
+  <div class="stat-card sc4"><span class="stat-ico">{{ admin_icon('disabled-account', 48) }}</span><div class="stat-val">{{ bills|selectattr('overdue')|list|length }}</div><div class="stat-lbl">Overdue (shown)</div></div>
+</div>
+
+<div class="g2" style="grid-template-columns:1fr 320px;align-items:start;">
+  <div class="card">
+    <div class="card-head"><div class="card-head-left">{{ admin_icon('parent-bills', 28) }} Parent Bills ({{ bills|length }})</div>
+      <div style="display:flex;gap:6px;">
+        <a href="/admin/bills" class="tag {% if not f_status %}tag-purple{% else %}tag-gray{% endif %}" style="text-decoration:none;">All</a>
+        <a href="/admin/bills?status=unpaid" class="tag {% if f_status=='unpaid' %}tag-purple{% else %}tag-gray{% endif %}" style="text-decoration:none;">Unpaid</a>
+        <a href="/admin/bills?status=paid" class="tag {% if f_status=='paid' %}tag-purple{% else %}tag-gray{% endif %}" style="text-decoration:none;">Paid</a>
+      </div>
+    </div>
+    {% for b in bills %}
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;">
+        <div style="font-size:.86rem;font-weight:600;color:var(--white);">{{ b.bill_no }} · {{ b.title }}</div>
+        <div style="font-size:.72rem;color:var(--gray3);">{{ admin_icon('parents', 18) }} {{ b.parent_name or 'Deleted parent' }} · {{ admin_icon('student', 18) }} {{ b.student_name or 'Deleted student' }} · Due {{ b.due_date or '—' }}{% if b.notes %} · {{ b.notes }}{% endif %}</div>
+      </div>
+      <div style="font-weight:700;color:var(--white);">₹{{ '{:,.2f}'.format(b.amount) }}</div>
+      {% if b.status == 'paid' %}<span class="tag tag-green">Paid {{ b.paid_on }}</span>
+      {% elif b.overdue %}<span class="tag tag-coral">Overdue</span>
+      {% else %}<span class="tag tag-yellow">Unpaid</span>{% endif %}
+      <form method="post" action="/admin/bills/{{ b.id }}/status" style="margin:0;">
+        <input type="hidden" name="status" value="{{ 'unpaid' if b.status=='paid' else 'paid' }}">
+        <button class="btn btn-ghost btn-xs" type="submit">{% if b.status=='paid' %}Mark Unpaid{% else %}{{ admin_icon('student-login', 20) }} Mark Paid{% endif %}</button>
+      </form>
+      <form method="post" action="/admin/bills/{{ b.id }}/delete" style="margin:0;" onsubmit="return confirmAction('Delete Parent Bill {{ b.bill_no }}?')">
+        <button class="btn btn-ghost btn-xs" type="submit" style="color:var(--red);" aria-label="Delete bill">{{ admin_icon('delete-student', 22) }}</button>
+      </form>
+    </div>
+    {% else %}<p style="color:var(--gray3);font-size:.84rem;text-align:center;padding:14px;">No Parent Bills yet.</p>{% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div class="card-head-left">{{ admin_icon('create-student', 28) }} New Parent Bill</div></div>
+    {% if not links %}
+    <p style="font-size:.8rem;color:var(--gray3);">Link a parent to a student on the <a href="/admin/parents" style="color:var(--purple);">Parents</a> page first.</p>
+    {% else %}
+    <form method="post" action="/admin/bills">
+      <div class="field"><label>Parent</label>
+        <select class="inp" name="parent_id" id="billParent" data-searchable required onchange="filterChildren()">
+          {% for p in parents %}<option value="{{ p.id }}">{{ p.full_name }} ({{ p.email }})</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field"><label>Child</label>
+        <select class="inp" name="student_id" id="billChild" required>
+          {% for l in links %}<option value="{{ l.student_id }}" data-parent="{{ l.parent_id }}">{{ l.full_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field"><label>Title</label><input class="inp" name="title" placeholder="e.g. Term 2 tuition fee" required></div>
+      <div class="field"><label>Amount (₹)</label><input class="inp" type="number" name="amount" min="1" step="0.01" required></div>
+      <div class="field"><label>Due date</label><input class="inp" type="date" name="due_date"></div>
+      <div class="field"><label>Notes (optional)</label><input class="inp" name="notes"></div>
+      <button class="btn btn-purple" style="width:100%;justify-content:center;" type="submit">Create Parent Bill</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+function filterChildren(){
+  const p = document.getElementById('billParent'), c = document.getElementById('billChild');
+  if (!p || !c) return;
+  let first = null;
+  Array.from(c.options).forEach(o => {
+    const show = o.dataset.parent === p.value;
+    o.hidden = !show; o.disabled = !show;
+    if (show && !first) first = o;
+  });
+  c.value = first ? first.value : '';
+}
+filterChildren();
+</script>
+{% endblock %}

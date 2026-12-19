@@ -1,0 +1,191 @@
+{% extends "_layout.html" %}
+{% block head %}
+<style>
+.page{padding:0!important;}
+.exam-shell{display:grid;grid-template-columns:1fr 280px;height:calc(100vh - 58px);}
+.exam-main{padding:20px 24px;overflow-y:auto;background:var(--bg);}
+.exam-side{background:var(--bg2);padding:16px 13px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;border-left:1px solid var(--border);}
+.proctor-card{background:var(--card);border-radius:var(--r);padding:12px;border:1px solid var(--border);}
+.proctor-title{font-family:var(--font-head);font-size:.82rem;font-weight:700;margin-bottom:7px;color:var(--white);display:flex;align-items:center;gap:6px;}
+.v-row{display:flex;align-items:center;justify-content:space-between;font-size:.73rem;padding:5px 0;border-bottom:1px solid var(--border);color:var(--gray2);}
+.v-row:last-child{border:none;}
+.v-cnt{font-family:var(--font-head);font-size:.9rem;font-weight:700;color:var(--white);}
+.v-cnt.bad{color:var(--coral);}
+.timer-ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--purple) var(--pct,100%),var(--bg4) 0);display:flex;align-items:center;justify-content:center;margin:0 auto;}
+.timer-inner{width:66px;height:66px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.timer-time{font-family:var(--font-head);font-size:.95rem;font-weight:800;color:var(--white);}
+.timer-lbl{font-size:.55rem;color:var(--gray3);}
+.q-card{background:var(--card);border-radius:var(--r2);padding:18px 20px;margin-bottom:12px;border:1px solid var(--border);}
+.q-card.answered{border-color:var(--purple);}
+.q-num{font-size:.66rem;font-weight:700;color:var(--gray3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px;}
+.q-text{font-family:var(--font-head);font-size:.95rem;font-weight:700;margin-bottom:14px;color:var(--white);line-height:1.5;}
+.opt-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 13px;border-radius:var(--r);border:1px solid var(--border2);background:var(--card2);font-size:.84rem;font-weight:500;cursor:pointer;margin-bottom:7px;text-align:left;transition:all .15s;font-family:inherit;color:var(--gray1);}
+.opt-btn:hover{border-color:var(--purple);background:var(--purple-gl);color:var(--white);}
+.opt-btn.sel{border-color:var(--purple);background:var(--purple-lt);color:var(--white);}
+.opt-letter{width:26px;height:26px;border-radius:7px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.74rem;flex-shrink:0;color:var(--gray2);}
+.opt-btn.sel .opt-letter{background:var(--purple);color:#fff;}
+.p-strip{display:flex;gap:5px;margin-bottom:14px;}
+.p-dot{flex:1;height:5px;border-radius:3px;background:var(--bg4);transition:background .3s;}
+.p-dot.done{background:var(--purple);}
+.p-dot.current{background:var(--coral);}
+.result-card{background:var(--card);border-radius:var(--r2);padding:28px;text-align:center;box-shadow:var(--sh3);max-width:420px;margin:40px auto;border:1px solid var(--border2);}
+.warn-overlay{position:fixed;inset:0;background:rgba(232,97,74,.96);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:40px;}
+@media(max-width:900px){.exam-shell{grid-template-columns:1fr;}.exam-side{display:none;}}
+</style>
+{% endblock %}
+{% block title %}{{ exam.title }}{% endblock %}
+{% block content %}
+<div class="exam-shell" id="examShell" oncontextmenu="return false;">
+  <div class="exam-main">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <h2 style="font-family:var(--font-head);font-size:1.2rem;color:var(--white);margin-bottom:3px;">{{ exam.title }}</h2>
+        <div style="font-size:.75rem;color:var(--gray3);"><span class="ei">{{ icon('book') }}</span> {{ exam.subject }} · <span class="ei">{{ icon('question') }}</span> {{ exam.questions|length }} questions · <span class="ei">{{ icon('clock') }}</span> {{ exam.duration_mins }} mins</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <div style="background:var(--coral-lt);border:1px solid rgba(232,97,74,.3);border-radius:var(--r);padding:6px 12px;font-size:.74rem;font-weight:700;color:var(--coral);"><span class="ei">{{ icon('eye') }}</span> AI Proctored</div>
+        <div style="background:var(--bg3);border-radius:var(--r);padding:6px 12px;font-size:.74rem;font-weight:700;color:var(--gray2);border:1px solid var(--border);"><span class="ei">{{ icon('alert') }}</span> Violations: <span id="violCount">0</span></div>
+      </div>
+    </div>
+    <div class="p-strip" id="pStrip">{% for q in exam.questions %}<div class="p-dot {% if loop.index==1 %}current{% endif %}" id="dot-{{ loop.index0 }}"></div>{% endfor %}</div>
+    {% for q in exam.questions %}
+    {% set qidx = loop.index0 %}
+    <div class="q-card" id="qcard-{{ qidx }}">
+      <div class="q-num">Question {{ loop.index }} of {{ exam.questions|length }}</div>
+      <div class="q-text">{{ q.q }}</div>
+      {% for opt in q.options %}
+      <button class="opt-btn" data-q="{{ qidx }}" data-a="{{ loop.index0 }}" onclick="pick({{ qidx }},{{ loop.index0 }},this)">
+        <span class="opt-letter">{{ ['A','B','C','D'][loop.index0] }}</span>{{ opt }}
+      </button>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <div id="submitArea" style="text-align:center;padding:18px 0;">
+      <button onclick="submitExam()" class="btn btn-purple" style="padding:13px 32px;font-size:.95rem;"><span class="ei">{{ icon('check-circle') }}</span> Submit Exam</button>
+      <div style="font-size:.72rem;color:var(--gray3);margin-top:8px;">Answer all questions before submitting</div>
+    </div>
+    <div id="resultArea" style="display:none;">
+      <div class="result-card">
+        <div id="rEmoji" style="font-size:2.8rem;margin-bottom:10px;"><span class="ei">{{ icon('trophy') }}</span></div>
+        <div id="rScore" style="font-family:var(--font-head);font-size:2.8rem;font-weight:800;color:var(--purple);">0%</div>
+        <div id="rTitle" style="font-family:var(--font-head);font-size:1rem;margin:8px 0 4px;color:var(--white);"></div>
+        <div id="rSub" style="font-size:.82rem;color:var(--gray3);margin-bottom:16px;"></div>
+        <div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap;">
+          <a href="/exams" class="btn btn-ghost btn-sm">← Back</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="exam-side">
+    <div class="proctor-card" style="text-align:center;">
+      <div class="proctor-title" style="justify-content:center;"><span class="ei">{{ icon('clock') }}</span> Time Left</div>
+      <div class="timer-ring" id="tRing" style="--pct:100%">
+        <div class="timer-inner"><div class="timer-time" id="tTime">{{ exam.duration_mins }}:00</div><div class="timer-lbl">remaining</div></div>
+      </div>
+    </div>
+    <div class="proctor-card">
+      <div class="proctor-title"><span class="ei">{{ icon('eye') }}</span> AI Proctor</div>
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:8px;"><span style="width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;flex-shrink:0;display:inline-block;"></span><span style="font-size:.76rem;color:var(--green);font-weight:600;">Monitoring</span></div>
+      <div class="v-row"><span><span class="ei">{{ icon('refresh') }}</span> Tab Switches</span><span class="v-cnt" id="vcTab">0</span></div>
+      <div class="v-row"><span><span class="ei">{{ icon('clipboard') }}</span> Copy Attempts</span><span class="v-cnt" id="vcCopy">0</span></div>
+      <div class="v-row"><span><span class="ei">{{ icon('eye') }}</span> Focus Lost</span><span class="v-cnt" id="vcFocus">0</span></div>
+      <div class="v-row"><span><span class="ei">{{ icon('pointer') }}</span> Right Clicks</span><span class="v-cnt" id="vcRight">0</span></div>
+    </div>
+    <div class="proctor-card">
+      <div class="proctor-title"><span class="ic-plain content-inline-icon">{{ icon('progress', 14) }}</span>Progress</div>
+      {% for q in exam.questions %}
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="width:22px;height:22px;border-radius:6px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:var(--gray2);" id="adot-{{ loop.index0 }}">{{ loop.index }}</span>
+        <span style="font-size:.73rem;color:var(--gray3);" id="atxt-{{ loop.index0 }}">Not answered</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="proctor-card">
+      <div class="proctor-title"><span class="ei">{{ icon('clipboard') }}</span> Rules</div>
+      <div style="font-size:.72rem;color:var(--gray3);display:flex;flex-direction:column;gap:4px;">
+        <span><span class="ei">{{ icon('ban') }}</span> No tab switching</span><span><span class="ei">{{ icon('ban') }}</span> No copy-paste</span><span><span class="ei">{{ icon('ban') }}</span> Stay focused</span><span><span class="ei">{{ icon('check-circle') }}</span> Submit before time ends</span><span><span class="ei">{{ icon('alert') }}</span> 5+ violations = auto-submit</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="warnOverlay" class="warn-overlay" style="display:none;">
+  <div style="font-size:2.8rem;margin-bottom:10px;"><span class="ei">{{ icon('alert') }}</span></div>
+  <h2 style="font-family:var(--font-head);color:#fff;margin-bottom:10px;">Violation Detected!</h2>
+  <p id="warnMsg" style="font-size:.9rem;opacity:.9;max-width:380px;margin-bottom:18px;"></p>
+  <button onclick="document.getElementById('warnOverlay').style.display='none'" class="btn" style="background:#fff;color:var(--coral);">I Understand — Continue</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+const EID={{ exam.id }},AID={{ attempt_id }},TMINS={{ exam.duration_mins }},TQ={{ exam.questions|length }};
+let answers={},viol={tab:0,copy:0,focus:0,right:0},tv=0,left=TMINS*60,ivl=null,done=false;
+function fmt(s){return`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
+function updTimer(){
+  document.getElementById('tTime').textContent=fmt(left);
+  const pct=left/(TMINS*60)*100;
+  document.getElementById('tRing').style.setProperty('--pct',pct+'%');
+  if(left<=60)document.getElementById('tRing').style.background=`conic-gradient(var(--coral) ${pct}%,var(--bg4) 0)`;
+  else if(left<=180)document.getElementById('tRing').style.background=`conic-gradient(var(--yellow) ${pct}%,var(--bg4) 0)`;
+}
+function startTimer(){ivl=setInterval(()=>{if(done)return;left--;updTimer();if(left<=0){clearInterval(ivl);autoSubmit("Time's up!");}},1000);}
+function pick(qi,ai,btn){
+  if(done)return;
+  document.querySelectorAll(`[data-q="${qi}"]`).forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');answers[qi]=ai;
+  document.getElementById('dot-'+qi).classList.remove('current');
+  document.getElementById('dot-'+qi).classList.add('done');
+  if(qi+1<TQ)document.getElementById('dot-'+(qi+1)).classList.add('current');
+  document.getElementById('qcard-'+qi).classList.add('answered');
+  document.getElementById('adot-'+qi).style.background='var(--purple)';
+  document.getElementById('adot-'+qi).textContent='';
+  document.getElementById('atxt-'+qi).textContent='Answered';
+  document.getElementById('atxt-'+qi).style.color='var(--purple)';
+}
+function addViol(type,msg){
+  if(done)return;viol[type]++;tv++;
+  document.getElementById('vcTab').textContent=viol.tab;
+  document.getElementById('vcCopy').textContent=viol.copy;
+  document.getElementById('vcFocus').textContent=viol.focus;
+  document.getElementById('vcRight').textContent=viol.right;
+  document.getElementById('violCount').textContent=tv;
+  ['vcTab','vcCopy','vcFocus','vcRight'].forEach(id=>{if(parseInt(document.getElementById(id).textContent)>0)document.getElementById(id).classList.add('bad');});
+  document.getElementById('warnMsg').textContent=msg;
+  document.getElementById('warnOverlay').style.display='flex';
+  if(tv>=5)autoSubmit('Auto-submitted: '+tv+' violations detected.');
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!done)addViol('tab','Tab switch detected! Recorded.');});
+window.addEventListener('blur',()=>{if(!done)addViol('focus','Focus lost! Recorded.');});
+document.addEventListener('copy',e=>{if(!done){e.preventDefault();addViol('copy','Copy attempt blocked!');}});
+document.addEventListener('cut',e=>{if(!done)e.preventDefault();});
+document.addEventListener('contextmenu',e=>{if(!done){e.preventDefault();addViol('right','Right-click blocked!');}});
+document.addEventListener('keydown',e=>{if(done)return;if((e.ctrlKey||e.metaKey)&&['c','v','u','s'].includes(e.key.toLowerCase())){e.preventDefault();if(e.key.toLowerCase()==='c')addViol('copy','Ctrl+C blocked!');}if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&e.key==='I')){e.preventDefault();addViol('tab','DevTools blocked!');}});
+async function submitExam(){
+  if(done)return;
+  if(Object.keys(answers).length<TQ){if(!confirm(`Only ${Object.keys(answers).length}/${TQ} answered. Submit anyway?`))return;}
+  await doSubmit();
+}
+function autoSubmit(msg){if(done)return;alert(''+msg);doSubmit();}
+async function doSubmit(){
+  done=true;clearInterval(ivl);document.getElementById('submitArea').style.display='none';
+  try{
+    const res=await fetch(`/exams/${EID}/submit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answers,violations:tv,attempt_id:AID})});
+    const d=await res.json();showResult(d);
+  }catch(e){document.getElementById('resultArea').style.display='block';document.getElementById('rTitle').textContent='Submission failed. Try again.';}
+}
+function showResult(d){
+  const sc=d.score||0;
+  document.getElementById('resultArea').style.display='block';
+  document.getElementById('rEmoji').textContent=sc>=80?'':sc>=60?'':sc>=40?'':'';
+  document.getElementById('rScore').textContent=sc+'%';
+  document.getElementById('rScore').style.color=sc>=80?'var(--green)':sc>=60?'var(--yellow)':'var(--coral)';
+  document.getElementById('rTitle').textContent=sc>=80?'Excellent!':sc>=60?'Good job!':sc>=40?'Keep practicing!':'Don\'t give up!';
+  document.getElementById('rSub').innerHTML=`${d.correct}/${d.total} correct · +${d.xp} XP earned${d.violations>0?' · '+d.violations+' violation(s)':' · Clean exam!'}`;
+  document.getElementById('resultArea').scrollIntoView({behavior:'smooth'});
+  if(sc>=60){const em=['','','',''];for(let i=0;i<16;i++){const el=document.createElement('div');el.className='cf';el.textContent=em[i%4];el.style.cssText=`left:${10+Math.random()*80}%;top:${20+Math.random()*50}%;animation-delay:${Math.random()*.6}s`;document.body.appendChild(el);setTimeout(()=>el.remove(),1200);}}
+}
+startTimer();
+window.addEventListener('beforeunload',e=>{if(!done){e.preventDefault();e.returnValue='';}});
+</script>
+{% endblock %}

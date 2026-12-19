@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+{% from "_fox_outfits.html" import fox_figure %}
+{% from "_brand.html" import brand %}
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<title>{% block page_title %}Sign in{% endblock %} · TarvyX</title>
+<link rel="stylesheet" href="/static/css/tokens.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/css/theme.css?v={{ asset_v }}">
+{% block head %}{% endblock %}
+</head>
+<body class="auth-body">{% if false %}{% block mascot_kind %}student{% endblock %}{% endif %}
+<button class="icon-btn auth-theme" type="button" data-theme-toggle aria-label="Switch light or dark mode" title="Light / dark mode">{{ icon('moon', 18, 'theme-ic-moon') }}{{ icon('sun', 18, 'theme-ic-sun') }}</button>
+<div class="auth-wrap">
+  <aside class="auth-aside" aria-hidden="true">
+    <div class="auth-brand">{{ brand("lg", "light") }}</div>
+    <div>
+      <div class="auth-stage">
+        <div class="auth-pitch">
+          {% block pitch %}
+          <h2>Learn AI with your <em>personal mentor.</em></h2>
+          <p>Classes, homework, projects and progress in one place — for students, teachers and parents.</p>
+          {% endblock %}
+        </div>
+        {% set mk = self.mascot_kind()|trim %}
+        {% set plates = {
+          'student': ('graduation', 'Student Portal', 'Learn · Practise · Grow'),
+          'teacher': ('presentation', 'Teacher Portal', 'Teach · Assess · Mentor'),
+          'parent':  ('users-round', 'Parent Portal', 'Follow · Support · Celebrate'),
+          'admin':   ('shield', 'Admin Console', 'Manage · Secure · Report')
+        } %}
+        {% set plate = plates.get(mk, plates['student']) %}
+        <div class="auth-mascot m-{{ mk }}" data-tilt>
+          <div class="m-fx" aria-hidden="true">
+            <span class="m-halo"></span>
+            <span class="m-halo h2"></span>
+          </div>
+          <span class="m-shadow"></span>
+          <div class="m-body">{{ fox_figure(mk, 'big') }}</div>
+          <div class="m-plate"><span class="ic-tile">{{ icon(plate[0], 16) }}</span><span><b>{{ plate[1] }}</b><small>{{ plate[2] }}</small></span></div>
+        </div>
+      </div>
+      <ul class="auth-points">
+        {% block points %}
+        <li><span class="ic-tile">{{ icon('graduation', 17) }}</span><span><b>Guided learning</b>Python, data science, ML and generative AI.</span></li>
+        <li><span class="ic-tile">{{ icon('progress', 17) }}</span><span><b>Clear progress</b>Attendance, homework and results, live.</span></li>
+        <li><span class="ic-tile">{{ icon('shield', 17) }}</span><span><b>Private &amp; secure</b>Verified sign-in, encrypted passwords.</span></li>
+        {% endblock %}
+      </ul>
+    </div>
+    <div class="auth-foot">© 2026 TarvyX Edutech · TMS Group</div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <div class="auth-brand auth-mobile-brand">
+        {{ brand("md") }}
+        <span class="mini-fox m-{{ self.mascot_kind()|trim }}" aria-hidden="true">{{ fox_figure(self.mascot_kind()|trim, 'mini') }}</span>
+      </div>
+      {% block card %}{% endblock %}
+    </div>
+  </main>
+</div>
+<script src="/static/js/shell.js?v={{ asset_v }}"></script>
+<script nonce="{{ csp_nonce() }}">
+// Password visibility + double-submit protection for every auth form
+document.querySelectorAll('[data-pw-toggle]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var inp = document.getElementById(b.getAttribute('data-pw-toggle'));
+    var show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    b.setAttribute('aria-pressed', String(show));
+    b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    b.querySelector('.pw-eye').style.display = show ? 'none' : '';
+    b.querySelector('.pw-eye-off').style.display = show ? '' : 'none';
+  });
+});
+// Sign-in buttons: the spinning ring, "Signing you in…" and double-click protection
+// come from /static/js/loading.js (shared by every portal).
+</script>
+<script nonce="{{ csp_nonce() }}">
+/* Mascot: gentle 3D tilt toward the pointer (desktop only, respects reduced motion) */
+(function () {
+  var el = document.querySelector('[data-tilt]');
+  if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(pointer: fine)').matches) return;
+  var stage = document, raf = 0, tx = 0, ty = 0, cx = 0, cy = 0;
+  function loop() {
+    cx += (tx - cx) * 0.08; cy += (ty - cy) * 0.08;
+    el.style.setProperty('--rx', (cy * -7).toFixed(2) + 'deg');
+    el.style.setProperty('--ry', (cx * 9).toFixed(2) + 'deg');
+    el.style.setProperty('--px', (cx * -14).toFixed(1) + 'px');
+    el.style.setProperty('--py', (cy * -10).toFixed(1) + 'px');
+    raf = (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.001) ? requestAnimationFrame(loop) : 0;
+  }
+  stage.addEventListener('pointermove', function (e) {
+    var r = el.getBoundingClientRect();
+    tx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 1.6)));
+    ty = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height * 1.6)));
+    if (!raf) raf = requestAnimationFrame(loop);
+  });
+  document.documentElement.addEventListener('pointerleave', function () { tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(loop); });
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

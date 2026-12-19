@@ -1,0 +1,31 @@
+{# Shared course icon and color helpers. TarvyX 3D course illustrations; Python and any
+   course without its own illustration use the TarvyX course badges in static/img/course-icons.
+   Courses are matched by keyword, so "python" and "Python Programming" get the same icon. #}
+{% set course_rules = [
+  ('quantum', 'tarvyx-course-icons/quantum.png', '#A855F7'),
+  ('nlp', 'tarvyx-course-icons/nlp.png', '#3B82F6'), ('natural language', 'tarvyx-course-icons/nlp.png', '#3B82F6'),
+  ('llm', 'tarvyx-course-icons/llm.png', '#F59E0B'), ('generative', 'tarvyx-course-icons/llm.png', '#F59E0B'),
+  ('deep learning', 'tarvyx-course-icons/deep-learning.png', '#8B5CF6'), ('neural', 'tarvyx-course-icons/deep-learning.png', '#8B5CF6'),
+  ('machine learning', 'tarvyx-course-icons/machine-learning.png', '#22C55E'), ('ml', 'tarvyx-course-icons/machine-learning.png', '#22C55E'),
+  ('eda', 'tarvyx-course-icons/eda.png', '#F97316'), ('visuali', 'tarvyx-course-icons/eda.png', '#F97316'),
+  ('data science', 'tarvyx-course-icons/data-science.png', '#F97316'), ('data', 'tarvyx-course-icons/data-science.png', '#F97316'),
+  ('python', 'course-icons/python.svg', '#8B5CF6')
+] %}
+
+{% macro _course_match(course) -%}
+  {%- set c = (course or '')|lower -%}
+  {%- set ns = namespace(img='course-icons/general.svg', clr='#8B5CF6', done=False) -%}
+  {%- for key, img, clr in course_rules -%}
+    {%- if not ns.done and (key in c.split() or (key|length > 3 and key in c)) -%}{%- set ns.img = img -%}{%- set ns.clr = clr -%}{%- set ns.done = True -%}{%- endif -%}
+  {%- endfor -%}
+  {{ ns.img }}|{{ ns.clr }}
+{%- endmacro %}
+
+{% macro course_icon(course, size=20) -%}
+  {%- set m = _course_match(course).split('|') -%}
+  <img class="course-ic" src="/static/img/{{ m[0] }}" alt="" title="{{ course }}" width="{{ size + 6 }}" height="{{ size + 6 }}" loading="lazy" decoding="async" style="width:{{ size + 6 }}px;height:{{ size + 6 }}px;object-fit:contain;vertical-align:middle;flex-shrink:0;">
+{%- endmacro %}
+
+{% macro course_color(course) -%}
+  {{ _course_match(course).split('|')[1] }}
+{%- endmacro %}

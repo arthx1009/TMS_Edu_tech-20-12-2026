@@ -1,0 +1,199 @@
+NOTE (clean copy, 16 Dec 2026): this package has NO credentials and NO real data.
+  - There is no .env file. Copy .env.example to .env and add your own values.
+  - tarvyx.db is a fresh DEMO database (no students, teachers or parents).
+  - On first start the two admin accounts get new temporary passwords, shown
+    in the console window.
+======================================================================
+
+ZIP 3 of 3 - TARVYX EDU-TECH APP (THE 4 PORTALS + AI TUTOR)
+==========================================================
+What it is : The learning platform (Python FastAPI) with 4 portals and the
+             AI Tutor live class (Aggie).
+Portals    : https://student.tarvyxedutech.tarvyxmindsystems.com  (default)
+             https://teacher.tarvyxedutech.tarvyxmindsystems.com
+             https://parent.tarvyxedutech.tarvyxmindsystems.com
+             https://admin.tarvyxedutech.tarvyxmindsystems.com
+Hosting    : Vercel project "tarvy-x-edu-hrwy" (the app)
+             Vercel project "tarvy-x-edu-uk3n" (AI Tutor live-class server,
+             Root Directory: aggie/server)
+
+Deploying: AUTOMATIC DEPLOYS ARE OFF (vercel.json "git": {"deploymentEnabled": false})
+  Pushing to GitHub no longer publishes the site. To publish:
+    Vercel > this project > Deployments > "Create Deployment" > branch main > Deploy
+  (Only changed an environment variable? "Redeploy" on the latest deployment is enough.)
+  The AI Tutor server (aggie/server/vercel.json, its own Vercel project) is set the same way.
+  To switch automatic deploys back on, delete the "git" lines from vercel.json.
+
+New in this release (v3.20.1, 8 Dec 2026): fixes from the testing report (ISS-001 to ISS-024 + Exams)
+  The full list, one line per issue, is in Test_Report_Tracker-updated-2026-12-08.xlsx
+  (Developer Comments column). Highlights:
+  * Teachers: PDF worksheets on homework/projects, new Exams tab, Next class card with a Join
+    button that opens 10 min before class, admin notices in Announcements, delete own resources.
+  * Students: rebuilt Projects tab, Next class + Join on dashboard/timetable, star ratings,
+    new course icons, AI Tutor shows "Coming soon" (turn on later with AI_TUTOR_ENABLED=1).
+  * Admin: Notifications with drafts, scheduling, edit, duplicate, reschedule, cancel, search
+    and filters; Attendance Reports with Excel/PDF downloads and parent alerts; tick-box
+    child linking with student IDs; Search only works with text; equal button sizes.
+  * Everyone: Help Desk reply alert (chime + note + red count), Collapse button on every
+    portal's menu, faster page opening (pages pre-load on hover), and a "Coming soon"
+    page for the AI Tutor with Prof. TarvyX.
+  * Look and feel: the original TarvyX design (colours, fonts, 3D icons, fox mascot,
+    dark/light themes) is kept exactly as before; the new screens use the same style.
+  * Parents get an automatic note when their child is marked absent or late.
+  * Database: new columns are added automatically on the first start (schema 2026.12.08-1).
+    Empty resources (no file, no link, or 0 KB) are removed automatically at that start.
+  * New optional environment variable: AI_TUTOR_ENABLED=1 shows the AI Tutor again.
+
+Previous release (v3.18.2: automatic deploys off) - one teacher portal, account menus, loading where you click
+  * ONE Teacher Portal. The Teaching Studio and the classic teacher pages are now one
+    portal with one menu, the same on every teacher page:
+      Main      Overview · Classes · Students
+      Teaching  Homework & projects · Attendance · Timetable · TarvyxBoard
+      Insights  Analytics · Scorecard
+      Support   Resources · Help Desk
+    Teachers land on the new Overview after signing in. The old classic Overview,
+    Students and Schedule screens open their new versions instead (old links still
+    work). Nothing was removed: tests/exams are on each student ("Tests & full
+    review"), payslips and your own attendance are under Analytics and in your
+    account menu, extra classes are on Attendance.
+  * Account menu in all four portals (Student, Teacher, Parent, Admin): click your
+    picture/name at the top right and a panel opens right there with your name,
+    role and email, your account links and Log out at the bottom. This is the one
+    place to log out (the profile card and Log out at the bottom of the side menu
+    are gone). Works with the keyboard (arrows, Esc) and on phones.
+  * Admin "My profile" is now a real profile page: your details, what you can
+    access, your recent activity, and Change password. (Before, it opened the
+    change-password form.)
+  * Loading shows where you click, not at the top of the page:
+      - a button turns into a spinning ring with what is happening
+        ("Signing you in…" -> "Still signing you in…" -> "Almost there…")
+      - a menu item's icon turns into the ring; a card shows it in its corner
+      - after 30 s the button works again with a short note right under it
+    The bar and message card at the top of the page are gone.
+  * Fixed: on the teacher Analytics page in light mode the big numbers were white
+    on white.
+  * Nothing to set in Vercel.
+
+Earlier (v3.17) - security
+  * Sign-in lock-out now really works on Vercel: failed sign-ins are counted in the
+    database (table login_failures), so every copy of the app shares one count.
+    8 wrong tries from one address in 15 minutes -> that address waits 15 minutes.
+    Before, each Vercel copy kept its own count in memory and lost it on restart.
+  * The visitor's real address comes from Vercel's own headers, which a visitor
+    can't fake, so the lock-out can't be dodged.
+  * Stricter Content-Security-Policy: each page gets a fresh secret code (nonce),
+    and only <script> blocks carrying it may run. Injected <script> tags are blocked.
+  * Fixed: names, titles and links typed by users are now always shown as text
+    (Admin timetable student list, Teacher PTM students/scorecard/resources,
+    AI Tutor replies, project file names). Before, a student could sign up with a
+    name containing HTML code that would run in a teacher's or admin's browser.
+  * Resource links only open http(s) or site links.
+  * Nothing to set in Vercel; nothing to migrate. The new table creates itself.
+
+Earlier (v3.16)
+  * India time everywhere: "today", attendance dates, "live now" and new timestamps now
+    follow the school's clock (IST). Before, the live site used the server's UTC clock,
+    5½ hours behind India, so from midnight to 5:30 am IST it still showed yesterday.
+    Optional Vercel setting SCHOOL_TIMEZONE (default Asia/Kolkata).
+  * Students abroad (e.g. USA): "Live now" and the Join button now work on the school's
+    clock (before, a US student's Join opened at the wrong time, after the class had
+    ended). Each class also shows the visitor's own time, e.g.
+    "Your time: Sun 7:00 PM–8:00 PM EST", with one short note explaining it.
+    Teaching Studio follows the school clock too.
+  * Admin pages say IST instead of UTC.
+
+Earlier (v3.15)
+  * Restore a backup: Admin > System & Backups > "Restore a backup" (Master Admins
+    only). Replaces all data with a backup .zip from "Download a backup". All-or-
+    nothing, checked first, needs a tick + typing RESTORE, logged with who and from
+    where. Also: python manage.py restore <file> --yes
+  * MIGRATE-OLD-DATA/: your old site's database (tarvyx.sql) converted and verified
+    (43 tables, 2,576 rows, identical) + step-by-step READ-ME-FIRST.txt.
+
+Earlier (v3.14)
+  * Loading feedback everywhere (all four portals and the Teaching Studio):
+      - the button you press shows a spinning ring and what is happening:
+        "Signing you in…", "Saving…", "Sending your code…", "Submitting…"
+      - a thin progress bar runs along the top while the next page loads
+      - if it takes longer it tells you, like a person would: "Still signing you
+        in…" -> "Almost there…" -> "Slow connection, hang on…"; after 30 s the
+        button works again with a hint to check the internet
+      - double clicks are ignored (no duplicate sign-ins or saves)
+      - Teaching Studio shows a branded opening screen instead of a blank page
+  * Much lighter pages (same pictures, same names, same look):
+      - sign-in pages 1.9 MB -> 0.33 MB (the fox picture was 863 KB and loaded twice)
+      - student dashboard 3.5 MB -> 1.0 MB (fox video 1.3 MB -> 0.37 MB)
+      - all pictures 22 MB -> 4 MB; web fonts no longer hold up the page
+      - 3 videos no page uses (12.9 MB) moved to static/videos/unused (kept, not uploaded)
+  * Fixed: teacher dashboard "Today's Sessions" showed "None" instead of the start
+    time, and "Room Room 204" when the room name already says Room.
+
+Earlier (v3.13)
+  * One-to-one monitoring: tap any student in Teaching Studio > Students for their
+    own page: next lesson (with Join), last 20 lessons as coloured dots, attendance,
+    homework and project history with answers, test scores and trend, behaviour,
+    mood, parent contacts (tap to call), the student's feedback, their questions
+    (answer them right there: the student is notified) and private teacher notes
+    (note / progress / concern / parent call; only that teacher sees them).
+  * Set homework or a project for ONE student, not just the whole class.
+  * Attendance shows one-to-one lessons by the student's name.
+  * TarvyxBoard: each board has its own Light / Dark switch (saved with the board,
+    separate from the app's theme). Boards can be linked to one student
+    ("Our board" on the student page opens it).
+
+Earlier (v3.12)
+  * Teaching Studio (Teacher Portal > Teaching Studio, /teacher/studio): a modern
+    teacher dashboard for phone, tablet and laptop, on the real database:
+      - Overview: today's classes with Join for online classes, trends, who needs help
+      - Classes and Students: attendance, homework hand-in rate, test average, parent phone
+      - Homework & projects: set work for a whole class (students are notified),
+        see hand-ins, and review projects with 1-5 stars + feedback (students and
+        parents see it; before, no teacher screen could do this)
+      - Attendance: submit = locked, only an Admin can change it (same rule as before)
+      - Timetable
+      - TarvyxBoard whiteboards saved to the teacher's account (any device), offline-safe
+    The board uses Excalidraw (MIT, free for commercial use). The original dashboard's
+    tldraw needs a paid licence and stops showing the board on a live website without one.
+  * Faster: app moved next to the database (vercel.json region iad1), 2-14 fewer
+    database lookups per page, CSS/images/Studio served from Vercel's CDN, smaller function.
+  * HOSTING-GUIDE.md section 0: region check, and Zoho email settings for password reset.
+
+Earlier (v3.11)
+  * Download the database: Admin Console > System & Backups > "Download a
+    backup" (Master Admins Manoj and Sahera only). Gives one .zip with the
+    whole database (tarvyx.db) and the uploaded files, plus RESTORE.txt.
+    Choose "Database only" for a smaller file.
+  * Every download is recorded: who, when, what and from which network
+    address. Shown under "Recent downloads" and in the Activity log as
+    "Downloaded the database backup". Sub-admins can't download.
+  * .gitignore updated: GitHub never receives .env, any database file,
+    downloaded backups (tarvyx-backup-*.zip), uploaded files, password or
+    account lists. A plain "git add ." is safe.
+
+Earlier (v3.10)
+  * Admins can reset their own password: "Forgot password?" on the admin
+    sign-in page emails a 6-digit code (needs the SMTP_ email settings).
+  * Every browser tab names its page, e.g. "Students · Admin Console · TarvyX".
+  * Full icon set: tab icon, phone home-screen icon (web manifest), AI Tutor page.
+  * Both logos get a thin white outline in dark mode so the navy parts stay visible.
+
+Earlier (v3.9)
+  * INITIAL_ADMIN_PASSWORD (Vercel setting): on a NEW database, Sahera and
+    Manoj sign in the first time with this password and must then choose
+    their own. Used once per account; delete the setting afterwards.
+
+Earlier (v3.8)
+  * Sub-admins: Master Admins (Manoj Kumar, Sahera Tazeen) create sub-admins
+    in Admin Console > Admin Management and choose, per area:
+    No access / View only / Full access.
+  * Teacher attendance: once a teacher submits a class's attendance it is
+    locked. Only an admin can unlock and change it (Admin > Teacher Attendance).
+  * Earlier in v3.6-3.7: one-surface sign-in page, YouTube-style AI Tutor on
+    phones with a Back button, two-line captions, round camera preview.
+
+PRIVATE FILES IN THIS FOLDER - never upload these to GitHub or share them:
+  .env, tarvyx.db, tarvyx_backup_*.db, static/uploads/
+  (they are listed in .gitignore, so a normal git push leaves them out)
+
+To publish an update: push this folder to its GitHub repository (the
+clean-folder method), then Vercel redeploys. See HOSTING-GUIDE.md.

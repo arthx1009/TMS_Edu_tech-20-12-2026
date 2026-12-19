@@ -1,0 +1,36 @@
+{% extends "_layout.html" %}
+{% from "_course_icons.html" import course_icon %}
+{% block title %}Resources{% endblock %}
+{% block content %}
+<div class="folder-row">
+  <div class="folder-btn {% if not active_subject %}active{% endif %}" onclick="location.href='/resources'"><span class="f-ico"><span class="ic-plain ">{{ icon('resources', 18) }}</span></span><span class="f-nm">All</span></div>
+  {% for s in subjects %}
+    <div class="folder-btn {% if active_subject==s %}active{% endif %}" onclick="location.href='/resources?subject={{ s }}'">
+      <span class="f-ico">{{ course_icon(s, 18) }}</span>
+      <span class="f-nm">{{ s[:10] }}</span>
+    </div>
+  {% endfor %}
+</div>
+<div class="card">
+  <div class="card-head"><div class="card-head-left">{{ active_subject if active_subject else 'All Resources' }}</div><span style="font-size:.7rem;color:var(--gray3);"><span class="ei">{{ icon('star') }}</span> bookmark for revision</span></div>
+  {% for r in resources %}
+  <div class="res-item" data-search="{{ r.title }} {{ r.subject }} {{ r.rtype }}">
+    <div class="res-ico"><span class="ic-plain ">{{ icon('resources', 18) }}</span></div>
+    <span class="res-name">{{ r.title }}</span>
+    <span class="tag {% if r.rtype=='Video' %}tag-coral{% elif r.rtype=='Quiz' %}tag-green{% elif r.rtype=='PDF' %}tag-purple{% else %}tag-yellow{% endif %}">{{ r.rtype }}</span>
+    <a href="{{ r.url }}" target="_blank" class="btn btn-ghost btn-xs">Open ↗</a>
+    <button class="bm-btn {% if r.bookmarked %}on{% endif %}" id="bm{{ r.id }}" onclick="toggleBM({{ r.id }})">{{ '' if r.bookmarked else '' }}</button>
+  </div>
+  {% else %}<p style="color:var(--gray3);text-align:center;padding:20px;">No resources here yet.</p>{% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+async function toggleBM(id){
+  const btn=document.getElementById('bm'+id);
+  const res=await fetch('/resources/bookmark',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'resource_id='+id});
+  const d=await res.json();
+  btn.textContent=d.bookmarked?'':'';btn.classList.toggle('on',d.bookmarked);
+}
+</script>
+{% endblock %}

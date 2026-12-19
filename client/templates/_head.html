@@ -1,0 +1,38 @@
+{# Shared <head> contents: fonts, design system, theme bootstrap. Include inside <head>. #}
+<meta charset="UTF-8">
+<meta name="school-tz" content="{{ school_tz }}">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0F0B1F">
+<meta name="application-name" content="TarvyX Edu-Tech">
+<meta name="apple-mobile-web-app-title" content="TarvyX">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/img/brand/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/img/brand/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/img/brand/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/img/brand/apple-touch-icon.png">
+<link rel="manifest" href="/static/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+{# Fonts load without blocking the page: text shows at once in a system font, then swaps. #}
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Syne:wght@700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Syne:wght@700;800&display=swap"></noscript>
+<link rel="stylesheet" href="/static/css/loading.css?v={{ asset_v }}">
+<script src="/static/js/loading.js?v={{ asset_v }}" defer></script>
+<link rel="stylesheet" href="/static/css/account-menu.css?v={{ asset_v }}">
+<script src="/static/js/account-menu.js?v={{ asset_v }}" defer></script>
+<script src="/static/js/helpdesk-alerts.js?v={{ asset_v }}" defer></script>
+<script src="/static/js/sidebar-collapse.js?v={{ asset_v }}" defer></script>
+<script src="/static/js/attendance-draft.js?v={{ asset_v }}" defer></script>
+<script nonce="{{ csp_nonce() }}">
+(function(){try{var t=localStorage.getItem('tarvyx_theme');if(t!=='light'&&t!=='dark'){t='dark';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();
+(function(){try{if(localStorage.getItem('tx-sb-mini')==='1')document.documentElement.classList.add('sb-mini');}catch(e){}})();
+</script>
+<script type="speculationrules" nonce="{{ csp_nonce() }}">
+{"prefetch":[{"where":{"and":[{"href_matches":"/*"},
+ {"not":{"href_matches":["/*logout*","/*/logout*","/*export*","/*download*","/static/*","/exam/*","/exams/*","/aitutor/*",
+   "/helpdesk/*","/teacher/helpdesk/*","/parent/helpdesk/*","/admin/tickets/*","/internal/*","/*delete*"]}},
+ {"not":{"selector_matches":"[data-no-loader], [target=_blank], [download]"}}]},
+ "eagerness":"moderate"}]}
+</script>
+<script src="/static/js/icons.js?v={{ asset_v }}"></script>

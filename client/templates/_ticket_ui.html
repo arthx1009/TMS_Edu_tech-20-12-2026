@@ -1,0 +1,9 @@
+{% macro status_tag(status) %}
+{%- set cls = {'Open':'tag-coral','In Progress':'tag-blue','Waiting for User':'tag-yellow','Resolved':'tag-green','Closed':'tag-gray'}.get(status,'tag-gray') -%}
+<span class="tag {{ cls }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro priority_tag(priority) %}
+{%- set cls = {'Low':'tag-green','Medium':'tag-yellow','High':'tag-coral'}.get(priority,'tag-gray') -%}
+<span class="tag {{ cls }}">{{ priority }}</span>
+{%- endmacro %}

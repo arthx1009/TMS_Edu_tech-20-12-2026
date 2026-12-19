@@ -1,0 +1,69 @@
+{% extends "_admin_layout.html" %}
+{% from "_admin_icons.html" import admin_icon %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<style>
+  a.stat-card{display:block;text-decoration:none;color:inherit;cursor:pointer;transition:transform .15s,border-color .15s;}
+  a.stat-card:hover{transform:translateY(-2px);border-color:var(--purple);}
+  .stat-go{font-size:.7rem;color:var(--purple);margin-top:6px;font-weight:600;}
+</style>
+<div class="stat-row">
+  {% if perms.students != 'none' %}<a href="/admin/students" class="stat-card sc1"><span class="stat-ico">{{ admin_icon('student', 48) }}</span><div class="stat-val">{{ counts.students }}</div><div class="stat-lbl">Total Students</div><div class="stat-go">View all students →</div></a>{% endif %}
+  {% if perms.teachers != 'none' %}<a href="/admin/teachers" class="stat-card sc2"><span class="stat-ico">{{ admin_icon('teacher', 48) }}</span><div class="stat-val">{{ counts.teachers }}</div><div class="stat-lbl">Teachers</div><div class="stat-go">View all teachers →</div></a>{% endif %}
+  {% if perms.classes != 'none' %}<a href="/admin/classes" class="stat-card sc4"><span class="stat-ico">{{ admin_icon('classes', 48) }}</span><div class="stat-val">{{ counts.classes }}</div><div class="stat-lbl">Classes</div><div class="stat-go">View all classes →</div></a>{% endif %}
+  {% if perms.parents != 'none' %}<a href="/admin/parents" class="stat-card sc3"><span class="stat-ico">{{ admin_icon('parents', 48) }}</span><div class="stat-val">{{ counts.parents }}</div><div class="stat-lbl">Parents</div><div class="stat-go">View all parents →</div></a>{% endif %}
+</div>
+<div class="stat-row">
+  {% if perms.bills != 'none' %}<a href="/admin/bills" class="stat-card sc2"><span class="stat-ico">{{ admin_icon('bill-wallet', 48) }}</span><div class="stat-val">₹{{ '{:,.0f}'.format(counts.revenue) }}</div><div class="stat-lbl">Collected (Parent Bills)</div><div class="stat-go">Parent Bills →</div></a>{% endif %}
+  {% if perms.bills != 'none' %}<a href="/admin/bills?status=unpaid" class="stat-card sc3"><span class="stat-ico">{{ admin_icon('pending-bill', 48) }}</span><div class="stat-val">₹{{ '{:,.0f}'.format(counts.pending) }}</div><div class="stat-lbl">Pending Parent Bills</div><div class="stat-go">View unpaid →</div></a>{% endif %}
+  {% if perms.analytics != 'none' %}<a href="/admin/analytics" class="stat-card sc1"><span class="stat-ico">{{ admin_icon('analytics', 48) }}</span><div class="stat-lbl">Analytics</div><div class="stat-go">Hours · Revenue · Attendance →</div></a>{% endif %}
+  {% if perms.students != 'none' %}<a href="/admin/students?status=disabled" class="stat-card sc4"><span class="stat-ico">{{ admin_icon('disabled-account', 48) }}</span><div class="stat-val">{{ counts.disabled }}</div><div class="stat-lbl">Disabled Accounts</div><div class="stat-go">View disabled students →</div></a>{% endif %}
+</div>
+
+{% if not is_master_admin %}
+<div class="card my-access">
+  <div class="card-head"><div class="card-head-left">{{ admin_icon('admin-management', 26) }} Your access</div>
+    <span class="tag tag-purple">{{ admin.designation or 'Sub-admin' }}</span></div>
+  <p class="my-access-note">These are the areas the Master Admins have opened for you. Green = full access, blue = view only.</p>
+  <div class="my-access-grid">
+    {% set links = {'students':'/admin/students','teachers':'/admin/teachers','payroll':'/admin/teachers','parents':'/admin/parents',
+                    'classes':'/admin/classes','timetable':'/admin/timetable','attendance':'/admin/teacher-attendance',
+                    'bills':'/admin/bills','notifications':'/admin/notifications','tickets':'/admin/tickets',
+                    'analytics':'/admin/analytics','activity':'/admin/activity'} %}
+    {% for key, label, desc, _p, _a in perm_areas %}{% if perms[key] != 'none' %}
+    <a class="my-access-item lv-{{ perms[key] }}" href="{{ links[key] }}"><b>{{ label }}</b><span>{{ 'Full access' if perms[key] == 'manage' else 'View only' }}</span></a>
+    {% endif %}{% endfor %}
+  </div>
+</div>
+<style>
+  .my-access{margin-bottom:18px;} .my-access-note{margin:0 0 12px;color:var(--gray2);font-size:.84rem;}
+  .my-access-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;}
+  .my-access-item{display:block;text-decoration:none;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg3);transition:.15s;}
+  .my-access-item:hover{border-color:var(--purple);transform:translateY(-1px);}
+  .my-access-item b{display:block;color:var(--white);font-size:.88rem;} .my-access-item span{display:block;font-size:.74rem;font-weight:700;margin-top:3px;}
+  .my-access-item.lv-manage span{color:#22C55E;} .my-access-item.lv-view span{color:#60A5FA;}
+  html:not([data-theme="dark"]) .my-access-item.lv-manage span{color:#15803D;} html:not([data-theme="dark"]) .my-access-item.lv-view span{color:#1D4ED8;}
+</style>
+{% endif %}
+
+{% if perms.activity != 'none' %}
+<div class="g2" style="grid-template-columns:1fr;">
+  <div class="card">
+    <div class="card-head">
+      <div class="card-head-left">{{ admin_icon('activity-history', 28) }} Recent Activity</div>
+      <a href="/admin/activity" class="tag tag-purple" style="text-decoration:none;">View All</a>
+    </div>
+    {% for a in recent %}
+    <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);">
+      <span class="tag tag-purple">{{ a.actor_role }}</span>
+      <div style="flex:1;">
+        <div style="font-size:.84rem;font-weight:600;color:var(--white);">{{ a.actor_name }} · {{ a.action.replace('_',' ') }}</div>
+        {% if a.detail %}<div style="font-size:.72rem;color:var(--gray3);">{{ a.detail }}</div>{% endif %}
+      </div>
+      <span style="font-size:.68rem;color:var(--gray3);">{{ a.created_at[:16] }}</span>
+    </div>
+    {% else %}<p style="color:var(--gray3);font-size:.84rem;text-align:center;padding:14px;">No activity yet.</p>{% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

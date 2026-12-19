@@ -1,0 +1,7 @@
+{% extends "_auth_layout.html" %}
+{% from "_login_form.html" import login_form, P_TEACHER, P_PARENT, P_ADMIN with context %}
+{% block page_title %}Student sign in{% endblock %}
+{% block card %}
+{{ login_form('/login', {'icon': 'graduation', 'label': 'Student Portal', 'heading': 'Welcome back', 'sub': 'Sign in to continue your courses, homework and projects.'},
+   'you@example.com or STU-2026-0001', 'student', [P_TEACHER, P_PARENT, P_ADMIN]) }}
+{% endblock %}

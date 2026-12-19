@@ -1,0 +1,159 @@
+{% from "_account_menu.html" import account_menu %}
+<!DOCTYPE html>
+{% from "_teacher_icons.html" import teacher_icon %}
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<link rel="stylesheet" href="/static/css/tokens.css?v={{ asset_v }}">
+<title>My Profile · Teacher Portal · TarvyX</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #060816; --bg2: #0b1024; --card: rgba(255,255,255,0.08);
+    --border: rgba(255,255,255,0.12); --p1: #8B5CF6; --p2: #2563eb; --p3: #22d3ee;
+    --text: #f8fafc; --muted: #94a3b8;
+    --green: #34d399; --red: #f87171; --shadow: 0 24px 60px rgba(5,8,24,0.45);
+  }
+  body { font-family: 'Inter', sans-serif; background: radial-gradient(circle at top left, rgba(139,92,246,0.16), transparent 30%), linear-gradient(135deg, #060816 0%, #080b1e 42%, #120f2b 100%); color: var(--text); min-height: 100vh; display: flex; }
+  body[data-theme='light'] {
+    --bg: #f8fafc; --bg2: #eef2ff; --card: rgba(255,255,255,0.92); --border: rgba(148,163,184,0.22);
+    --text: #071024; --muted: #475569; --shadow: 0 24px 60px rgba(148,163,184,0.14);
+    background: radial-gradient(circle at top left, rgba(139,92,246,0.08), transparent 40%), linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #dbeafe 100%);
+  }
+  body[data-theme='light'] .sidebar { background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(247,250,255,0.98)); border-color: rgba(148,163,184,0.18); }
+  body[data-theme='light'] .topbar, body[data-theme='light'] .card { background: rgba(255,255,255,0.92); border-color: rgba(148,163,184,0.18); }
+  .sidebar { width: 240px; min-height: 100vh; background: linear-gradient(180deg, rgba(9,12,30,0.97), rgba(7,10,25,0.97)); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 24px 16px; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; backdrop-filter: blur(20px); }
+  .logo { font-family:var(--font-head); font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--p1), var(--p3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 3px; margin-bottom: 8px; }
+  .logo-sub { font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 32px; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; cursor: pointer; font-size: 14px; color: var(--muted); margin-bottom: 2px; text-decoration: none; }
+  .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .nav-item.active { background: linear-gradient(135deg, rgba(139,92,246,0.24), rgba(34,211,238,0.16)); color: #C084FC; border-left: 2px solid var(--p1); }
+  .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+  .sidebar-footer { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border); }
+  .mentor-card { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04)); border: 1px solid var(--border); }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, var(--p1), var(--p2)); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; font-family:var(--font-head); flex-shrink: 0; }
+  .main { margin-left: 240px; flex: 1; padding: 28px 32px; max-width: calc(100vw - 240px); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; padding: 16px 18px; background: rgba(255,255,255,0.035); border: 1px solid var(--border); border-radius: 16px; backdrop-filter: blur(14px); box-shadow: var(--shadow); }
+  .page-title { font-family:var(--font-head); font-size: 20px; font-weight: 600; background: linear-gradient(135deg, #C084FC, var(--p3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .card { background: linear-gradient(145deg, rgba(255,255,255,0.09), rgba(255,255,255,0.04)); border: 1px solid var(--border); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); backdrop-filter: blur(16px); margin-bottom: 20px; }
+  .card-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+  .inp { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 13px; }
+  .inp:disabled { opacity: .6; }
+  .btn { background: linear-gradient(135deg,var(--p1),var(--p2)); color: #fff; border: none; border-radius: 10px; padding: 11px 22px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .stat-mini { background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03)); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+  .stat-mini .val { font-family:var(--font-head); font-size: 20px; font-weight: 800; }
+  .stat-mini .key { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .msg { padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 16px; }
+  .msg.error { background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.25); color: #fecaca; }
+  .msg.success { background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.25); color: #bbf7d0; }
+  .chip { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 20px; background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.28); color: #C084FC; font-size: 12px; margin: 3px; }
+</style>
+<link rel="stylesheet" href="/static/css/theme.css?v={{ asset_v }}">
+</head>
+<body class="tp">
+{% set tp_active = "profile" %}{% include "_teacher_sidebar.html" %}
+<main class="main">
+  <div class="topbar">
+    <button class="icon-btn mob-btn" type="button" data-nav-open aria-label="Open menu">{{ icon('menu', 20) }}</button>
+    <div class="page-title">{{ teacher_icon('student-profile', 28) }} My Profile</div>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch light or dark mode" title="Light / dark mode">{{ icon('moon', 18, 'theme-ic-moon') }}{{ icon('sun', 18, 'theme-ic-sun') }}</button>
+    {{ account_menu('acct-top', teacher.full_name, (teacher.subject or 'General') ~ ' Teacher', teacher.email, [('/teacher/profile', 'My profile', 'user-round'), ('/teacher/studio/settings', 'Preferences', 'settings'), ('/teacher/ptm?tab=analytics', 'Payslips & my attendance', 'bill-wallet'), ('/teacher/helpdesk', 'Help Desk', 'helpdesk')], '/teacher/logout', 'top') }}
+  </div>
+
+  {% if error %}<div class="msg error">{{ teacher_icon('absent', 20) }} {{ error }}</div>{% endif %}
+  {% if success %}<div class="msg success">{{ teacher_icon('present', 20) }} {{ success }}</div>{% endif %}
+
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;">
+    <div class="stat-mini"><div class="val">{{ my_classes|length }}</div><div class="key">Classes Assigned</div></div>
+    <div class="stat-mini"><div class="val">{{ total_students }}</div><div class="key">Students Taught</div></div>
+    <div class="stat-mini"><div class="val">{{ feedback_avg if feedback_count else '—' }}</div><div class="key">Avg. Student Rating</div></div>
+    <div class="stat-mini"><div class="val">{{ att_present }}/{{ att_total }}</div><div class="key">Your Attendance</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+    <div>
+      <div class="card">
+        <div class="card-title">{{ teacher_icon('teacher', 24) }} Account Details</div>
+        <div class="field"><label>Full Name</label><input class="inp" value="{{ teacher.full_name }}" disabled></div>
+        <div class="field"><label>Login Email</label><input class="inp" value="{{ teacher.email }}" disabled></div>
+        <div class="field"><label>Subject</label><input class="inp" value="{{ teacher.subject }}" disabled></div>
+        <div class="field"><label>Joined</label><input class="inp" value="{{ teacher.joined_on }}" disabled></div>
+        <div class="field"><label>Account Status</label><input class="inp" value="{{ teacher.status }}" disabled></div>
+        <p style="font-size:11px;color:var(--muted);">Name and subject are set by your Admin. You can change your login email and password on the right (each needs an emailed code).</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">{{ teacher_icon('students-group', 24) }} My Classes</div>
+        {% for c in my_classes %}<span class="chip">{{ c.name }} · {{ c.subject }}{% if c.n_students is defined %} · {{ c.n_students }} student(s){% endif %}</span>{% else %}<p style="color:var(--muted);font-size:13px;">Not assigned to any classes yet.</p>{% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-title">{{ teacher_icon('teacher', 24) }} Contact Info</div>
+        <form method="post" action="/teacher/profile">
+          <div class="field"><label>Phone Number</label><input class="inp" name="phone" value="{{ teacher.phone or '' }}" placeholder="e.g. +91 98765 43210"></div>
+          <button class="btn" type="submit">Save</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">{{ teacher_icon('verified', 24) }} Login &amp; Security</div>
+        <div style="display:grid;grid-template-columns:150px 1fr;gap:6px 10px;font-size:13px;margin-bottom:6px;">
+          <span style="color:var(--muted);">Login email</span><span>{{ teacher.email }}</span>
+          <span style="color:var(--muted);">Two-step verification</span><span style="color:#34d399;font-weight:600;">{{ teacher_icon('verified', 18) }} On — a code is emailed at every sign-in</span>
+          <span style="color:var(--muted);">Last verified sign-in</span><span>{{ teacher.last_login_at or '—' }} {% if teacher.last_login_at %}({{ school_tz_short }}){% endif %}</span>
+          <span style="color:var(--muted);">Password</span><span>Stored encrypted (salted PBKDF2 hash) — never in plain text</span>
+        </div>
+        {% if email_simulated %}<p style="font-size:11px;color:#fbbf24;">{{ teacher_icon('notification-email', 16) }} Email sending isn't configured on this server yet, so verification codes are written to the server console.</p>{% endif %}
+      </div>
+
+      <div class="card">
+        <div class="card-title">{{ teacher_icon('verified', 24) }} Change Password <span style="font-size:11px;color:var(--muted);font-weight:400;">· two-step</span></div>
+        {% if pending == 'password' %}
+        <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">Step 2 of 2 — we emailed a 6-digit code to <b>{{ masked_email }}</b>. Enter it to confirm the new password.</p>
+        <form method="post" action="/teacher/profile/password/confirm">
+          <div class="field"><label>Verification code</label><input class="inp" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus></div>
+          <button class="btn" type="submit">Confirm New Password</button>
+          <a href="/teacher/profile" style="font-size:12px;color:var(--muted);margin-left:8px;">Cancel</a>
+        </form>
+        {% else %}
+        <form method="post" action="/teacher/profile/password">
+          <div class="field"><label>Current Password</label><input class="inp" type="password" name="current_password" required></div>
+          <div class="field"><label>New Password</label><input class="inp" type="password" name="new_password" required minlength="8"></div>
+          <div class="field"><label>Confirm New Password</label><input class="inp" type="password" name="confirm_password" required minlength="8"></div>
+          <button class="btn" type="submit">Send Verification Code</button>
+        </form>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <div class="card-title">{{ teacher_icon('notification-email', 24) }} Change Login Email <span style="font-size:11px;color:var(--muted);font-weight:400;">· two-step</span></div>
+        {% if pending == 'email' %}
+        <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">Step 2 of 2 — we emailed a code to the <b>new</b> address {{ masked_email }}. Enter it to confirm the change.</p>
+        <form method="post" action="/teacher/profile/email/confirm">
+          <div class="field"><label>Verification code</label><input class="inp" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus></div>
+          <button class="btn" type="submit">Confirm New Email</button>
+          <a href="/teacher/profile" style="font-size:12px;color:var(--muted);margin-left:8px;">Cancel</a>
+        </form>
+        {% else %}
+        <form method="post" action="/teacher/profile/email">
+          <div class="field"><label>New Email</label><input class="inp" type="email" name="new_email" required></div>
+          <div class="field"><label>Current Password</label><input class="inp" type="password" name="current_password" required></div>
+          <button class="btn" type="submit">Send Code to New Email</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</main>
+<script nonce="{{ csp_nonce() }}">
+(function(){
+  try{ document.body.setAttribute('data-theme', document.documentElement.dataset.theme || 'light'); }catch(e){}
+})();
+</script>
+<script src="/static/js/shell.js?v={{ asset_v }}"></script>
+</body>
+</html>

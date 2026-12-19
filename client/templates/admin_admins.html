@@ -1,0 +1,280 @@
+{% extends "_admin_layout.html" %}
+{% from "_admin_icons.html" import admin_icon %}
+{% from "_account_fields.html" import account_fields %}
+
+{% block title %}Admin Management{% endblock %}
+
+{# One row per area: No access / View only / Full access #}
+{% macro perm_matrix(prefix, current) -%}
+<div class="pm" data-pm>
+  <div class="pm-presets">
+    <span class="pm-presets-lbl">Quick start:</span>
+    {% for key, pr in presets.items() %}
+    <button type="button" class="pm-chip" data-preset='{{ pr[1]|tojson }}'>{{ pr[0] }}</button>
+    {% endfor %}
+    <button type="button" class="pm-chip pm-clear" data-preset='{}'>Clear all</button>
+  </div>
+  <div class="pm-head"><span>Area</span><span class="pm-cols"><span>No access</span><span>View only</span><span>Full access</span></span></div>
+  {% for key, label, desc, _p, allowed in areas %}
+  {% set cur = (current or {}).get(key, 'none') %}
+  <div class="pm-row">
+    <div class="pm-area"><b>{{ label }}</b><small>{{ desc }}</small></div>
+    <div class="pm-seg" role="radiogroup" aria-label="{{ label }}">
+      {% for lv, lvl_label in [('none','No access'),('view','View only'),('manage','Full access')] %}
+        {% if lv in allowed %}
+        <label class="pm-opt pm-{{ lv }}"><input type="radio" name="perm_{{ key }}" value="{{ lv }}" {% if cur == lv %}checked{% endif %}><span>{{ lvl_label }}</span></label>
+        {% else %}
+        <span class="pm-opt pm-na" title="{{ label }} is a read-only area">—</span>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <p class="pm-foot">{{ admin_icon('admin-management', 15) }} Admin Management and System &amp; Backups always stay with the Master Admins.</p>
+</div>
+{%- endmacro %}
+
+{% block content %}
+<div class="am">
+
+  <div class="am-head">
+    <div>
+      <h1>Admin Management</h1>
+      <p><b>Manoj Kumar</b> and <b>Sahera Tazeen</b> are Master Admins with full access to everything. Sub-admins only see and change the areas you allow.</p>
+    </div>
+  </div>
+
+  {% if error %}<div class="am-alert err">{{ error }}</div>{% endif %}
+  {% if success %}<div class="am-alert ok">{{ success }}</div>{% endif %}
+  {% include "_credentials_card.html" %}
+
+  <!-- ADD SUB-ADMIN -->
+  <section class="am-card">
+    <div class="am-card-head">
+      <h2>{{ admin_icon('admin-management', 20) }} Add sub-admin</h2>
+      <span class="am-muted">Step 1: who they are · Step 2: what they can do</span>
+    </div>
+    <form method="post" action="/admin/admins" class="am-create">
+      <div class="am-details">
+        <div class="am-step">1 · Details</div>
+        <div class="am-field"><label for="full_name">Full name</label>
+          <input id="full_name" name="full_name" value="{{ form_name }}" placeholder="e.g. Priya Sharma" required></div>
+        <div class="am-field"><label for="email">Email</label>
+          <input id="email" type="email" name="email" value="{{ form_email }}" placeholder="name@tarvyxmindsystems.com" required></div>
+        <div class="am-field"><label for="designation">Designation</label>
+          <input id="designation" name="designation" value="{{ form_designation }}" placeholder="e.g. Academic Coordinator" required></div>
+        {{ account_fields('ADM') }}
+        <label class="am-switch">
+          <input type="checkbox" name="access_now" value="1" {% if form_access %}checked{% endif %}>
+          <span class="am-switch-ui"></span>
+          <span><b>Allow sign-in now</b><small>Untick to create the account switched off and turn it on later.</small></span>
+        </label>
+      </div>
+      <div class="am-perms">
+        <div class="am-step">2 · Permissions</div>
+        {{ perm_matrix('new', form_perm) }}
+        <button type="submit" class="am-btn am-btn-primary am-create-btn">Create sub-admin</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ADMINISTRATORS -->
+  <section class="am-card">
+    <div class="am-card-head">
+      <h2>Administrators <span class="am-count">{{ admins|length }}</span></h2>
+    </div>
+
+    <div class="am-list">
+    {% for ad in admins %}
+      <article class="am-item {% if ad.is_master %}is-master{% endif %}" id="admin-{{ ad.id }}">
+        <div class="am-item-top">
+          <div class="am-avatar">{{ ad.full_name[:1]|upper }}</div>
+          <div class="am-who">
+            <div class="am-name">{{ ad.full_name }}
+              {% if ad.is_master %}<span class="am-badge master">Master Admin</span>
+              {% elif ad.admin_access %}<span class="am-badge on">Access on</span>
+              {% else %}<span class="am-badge off">Access off</span>{% endif %}
+            </div>
+            <div class="am-sub">{% if ad.member_id %}<span class="mono">{{ ad.member_id }}</span> · {% endif %}{{ ad.email }} · {{ ad.designation or 'Administrator' }}</div>
+          </div>
+        </div>
+
+        <div class="am-perm-sum">
+          {% if ad.is_master %}
+            <span class="am-tag full">Everything, including Admin Management</span>
+          {% elif not ad.perm_full and not ad.perm_view %}
+            <span class="am-tag none">No areas allowed yet</span>
+          {% else %}
+            {% for l in ad.perm_full %}<span class="am-tag full" title="Full access">{{ l }}</span>{% endfor %}
+            {% for l in ad.perm_view %}<span class="am-tag view" title="View only">{{ l }} · view</span>{% endfor %}
+          {% endif %}
+        </div>
+
+        {% if ad.is_master %}
+          <p class="am-protected">{{ admin_icon('change-password', 15) }} Protected: Master Admin accounts can't be changed here.</p>
+        {% else %}
+        <div class="am-actions">
+          <details class="am-edit" {% if request.query_params.get('saved') == ad.id|string %}open{% endif %}>
+            <summary class="am-btn am-btn-soft">{{ admin_icon('admin-management', 16) }} Edit permissions</summary>
+            <form method="post" action="/admin/admins/{{ ad.id }}/permissions" class="am-edit-form">
+              {{ perm_matrix(ad.id, ad.perm) }}
+              <div class="am-edit-actions"><button type="submit" class="am-btn am-btn-primary">Save permissions</button></div>
+            </form>
+          </details>
+
+          <form method="post" action="/admin/admins/{{ ad.id }}/access">
+            {% if ad.admin_access %}
+            <input type="hidden" name="action" value="revoke">
+            <button class="am-btn am-btn-ghost" type="submit" onclick="return confirm('Switch off Admin Console access for {{ ad.full_name }}? They will be signed out.')">Switch access off</button>
+            {% else %}
+            <input type="hidden" name="action" value="grant">
+            <button class="am-btn am-btn-on" type="submit">Switch access on</button>
+            {% endif %}
+          </form>
+
+          <form method="post" action="/admin/admins/{{ ad.id }}/password" class="am-pw"
+                onsubmit="return confirm('Change the password for {{ ad.full_name }}? They will be emailed the new password.')">
+            <input type="text" name="new_password" placeholder="New password (blank = auto)" autocomplete="off">
+            <button type="submit" class="am-btn am-btn-ghost">Set password</button>
+          </form>
+
+          <form method="post" action="/admin/admins/{{ ad.id }}/delete"
+                onsubmit="return confirm('Permanently delete {{ ad.full_name }}? This cannot be undone.')">
+            <button type="submit" class="am-btn am-btn-danger">Delete</button>
+          </form>
+        </div>
+        {% endif %}
+      </article>
+    {% else %}
+      <p class="am-muted">No administrator accounts found.</p>
+    {% endfor %}
+    </div>
+  </section>
+</div>
+
+<style>
+  .am{padding:6px 0 40px;display:flex;flex-direction:column;gap:22px;}
+  .am-head h1{margin:0;font-size:1.5rem;font-weight:800;color:var(--white);}
+  .am-head p{margin:8px 0 0;color:var(--gray2);font-size:14.5px;max-width:760px;line-height:1.55;}
+  .am-head b{color:var(--white);}
+  .am-alert{padding:13px 16px;border-radius:12px;font-weight:600;font-size:14px;}
+  .am-alert.err{background:rgba(239,68,68,.12);color:#F87171;border:1px solid rgba(239,68,68,.3);}
+  .am-alert.ok{background:rgba(34,197,94,.12);color:#22C55E;border:1px solid rgba(34,197,94,.3);}
+  html:not([data-theme="dark"]) .am-alert.err{color:#B91C1C;} html:not([data-theme="dark"]) .am-alert.ok{color:#15803D;}
+
+  .am-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px;box-shadow:var(--sh1);}
+  .am-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+  .am-card-head h2{margin:0;font-size:1.08rem;font-weight:800;color:var(--white);display:flex;align-items:center;gap:8px;}
+  .am-muted{color:var(--gray2);font-size:13px;}
+  .am-count{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--bg4);color:var(--gray1);}
+
+  .am-create{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:26px;align-items:start;}
+  .am-step{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--purple);margin-bottom:12px;}
+  .am-field{margin-bottom:14px;}
+  .am-field label{display:block;margin-bottom:6px;font-weight:700;font-size:13.5px;color:var(--white);}
+  .am-field input,.am-pw input{width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid var(--border2);border-radius:11px;font-size:14px;background:var(--bg3);color:var(--white);font-family:inherit;outline:none;}
+  .am-field input:focus,.am-pw input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(139,92,246,.15);}
+
+  .am-switch{display:flex;gap:12px;align-items:flex-start;cursor:pointer;margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:12px;}
+  .am-switch input{position:absolute;opacity:0;width:0;height:0;}
+  .am-switch-ui{flex:none;width:38px;height:22px;border-radius:999px;background:var(--bg4);position:relative;transition:.2s;margin-top:1px;}
+  .am-switch-ui::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3);}
+  .am-switch input:checked+.am-switch-ui{background:#22C55E;}
+  .am-switch input:checked+.am-switch-ui::after{left:19px;}
+  .am-switch input:focus-visible+.am-switch-ui{outline:2px solid var(--purple);outline-offset:2px;}
+  .am-switch b{display:block;font-size:13.5px;color:var(--white);} .am-switch small{display:block;font-size:12px;color:var(--gray2);margin-top:2px;}
+
+  /* permission grid */
+  .pm{border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+  .pm-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px;border-bottom:1px solid var(--border);background:rgba(139,92,246,.05);}
+  .pm-presets-lbl{font-size:12px;font-weight:700;color:var(--gray2);margin-right:2px;}
+  .pm-chip{border:1px solid var(--border2);background:var(--bg3);color:var(--gray1);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .pm-chip:hover{border-color:var(--purple);color:var(--purple);}
+  .pm-chip.pm-clear{background:transparent;}
+  .pm-head{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--gray2);border-bottom:1px solid var(--border);}
+  .pm-cols{display:grid;grid-template-columns:repeat(3,92px);gap:4px;text-align:center;}
+  .pm-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--border);}
+  .pm-row:last-of-type{border-bottom:0;}
+  .pm-area b{display:block;font-size:13.5px;color:var(--white);} .pm-area small{display:block;font-size:12px;color:var(--gray2);margin-top:2px;line-height:1.4;}
+  .pm-seg{display:grid;grid-template-columns:repeat(3,92px);gap:4px;flex:none;}
+  .pm-opt{position:relative;margin:0;cursor:pointer;}
+  .pm-opt input{position:absolute;opacity:0;width:0;height:0;}
+  .pm-opt span{display:block;text-align:center;padding:7px 4px;border-radius:9px;border:1px solid var(--border2);font-size:12px;font-weight:700;color:var(--gray2);transition:.15s;white-space:nowrap;}
+  .pm-opt:hover span{border-color:var(--purple);}
+  .pm-opt input:focus-visible+span{outline:2px solid var(--purple);outline-offset:1px;}
+  .pm-none input:checked+span{background:var(--bg4);color:var(--white);border-color:var(--gray3);}
+  .pm-view input:checked+span{background:rgba(59,130,246,.16);color:#60A5FA;border-color:#3B82F6;}
+  .pm-manage input:checked+span{background:rgba(34,197,94,.16);color:#22C55E;border-color:#22C55E;}
+  html:not([data-theme="dark"]) .pm-view input:checked+span{color:#1D4ED8;} html:not([data-theme="dark"]) .pm-manage input:checked+span{color:#15803D;}
+  .pm-na{display:block;text-align:center;color:var(--gray3);font-size:13px;padding:7px 0;cursor:default;}
+  .pm-foot{display:flex;gap:7px;align-items:center;margin:0;padding:10px 12px;font-size:12px;color:var(--gray2);border-top:1px solid var(--border);background:rgba(139,92,246,.04);}
+  .am-create-btn{width:100%;margin-top:14px;padding:13px;font-size:15px;}
+
+  /* buttons */
+  .am-btn{border:1px solid transparent;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;list-style:none;}
+  .am-btn::-webkit-details-marker{display:none;}
+  .am-btn-primary{background:var(--grad-brand,linear-gradient(135deg,#7C3AED,#A855F7));color:#fff;}
+  .am-btn-soft{background:rgba(139,92,246,.12);color:var(--purple);border-color:rgba(139,92,246,.3);}
+  .am-btn-ghost{background:transparent;color:var(--gray1);border-color:var(--border2);}
+  .am-btn-on{background:rgba(34,197,94,.14);color:#22C55E;border-color:rgba(34,197,94,.4);}
+  html:not([data-theme="dark"]) .am-btn-on{color:#15803D;}
+  .am-btn-danger{background:rgba(239,68,68,.1);color:#EF4444;border-color:rgba(239,68,68,.35);}
+  .am-btn:hover{filter:brightness(1.08);}
+
+  /* admin list */
+  .am-list{display:flex;flex-direction:column;gap:12px;}
+  .am-item{border:1px solid var(--border);border-radius:16px;padding:16px;background:var(--bg3);}
+  .am-item.is-master{border-color:rgba(139,92,246,.4);background:linear-gradient(135deg,rgba(139,92,246,.08),transparent 60%),var(--bg3);}
+  .am-item:target{box-shadow:0 0 0 2px var(--purple);}
+  .am-item-top{display:flex;gap:12px;align-items:center;}
+  .am-avatar{flex:none;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#7C3AED,#EC4899);}
+  .am-who{min-width:0;}
+  .am-name{font-weight:800;color:var(--white);display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+  .am-sub{font-size:12.5px;color:var(--gray2);margin-top:3px;overflow-wrap:anywhere;}
+  .am-badge{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;}
+  .am-badge.master{background:rgba(139,92,246,.18);color:var(--purple);}
+  .am-badge.on{background:rgba(34,197,94,.15);color:#22C55E;} .am-badge.off{background:var(--bg4);color:var(--gray2);}
+  html:not([data-theme="dark"]) .am-badge.on{color:#15803D;}
+  .am-perm-sum{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;}
+  .am-tag{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:8px;}
+  .am-tag.full{background:rgba(34,197,94,.13);color:#22C55E;} .am-tag.view{background:rgba(59,130,246,.13);color:#60A5FA;}
+  .am-tag.none{background:var(--bg4);color:var(--gray2);}
+  html:not([data-theme="dark"]) .am-tag.full{color:#15803D;} html:not([data-theme="dark"]) .am-tag.view{color:#1D4ED8;}
+  .am-protected{display:flex;gap:6px;align-items:center;margin:12px 0 0;font-size:12.5px;color:var(--gray2);}
+  .am-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);}
+  .am-actions form{margin:0;}
+  .am-pw{display:flex;gap:6px;}
+  .am-pw input{width:210px;padding:8px 10px;font-size:12.5px;}
+  .am-edit{flex-basis:100%;order:5;}
+  .am-edit[open]{order:0;}
+  .am-edit[open] summary{margin-bottom:10px;}
+  .am-edit-actions{display:flex;justify-content:flex-end;margin-top:10px;}
+
+  @media (max-width:1100px){ .am-create{grid-template-columns:1fr;} }
+  @media (max-width:640px){
+    .am-card{padding:16px;border-radius:16px;}
+    .pm-head .pm-cols{display:none;}
+    .pm-row{flex-direction:column;align-items:stretch;}
+    .pm-seg,.pm-cols{grid-template-columns:repeat(3,1fr);}
+    .am-pw{flex:1 1 100%;} .am-pw input{width:auto;flex:1;}
+    .am-actions > form, .am-actions > details{flex:1 1 auto;}
+    .am-actions .am-btn{width:100%;justify-content:center;}
+    .am-pw .am-btn{width:auto;}
+  }
+</style>
+<script nonce="{{ csp_nonce() }}">
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-preset]');
+  if (!b) return;
+  var levels = JSON.parse(b.getAttribute('data-preset') || '{}');
+  b.closest('[data-pm]').querySelectorAll('.pm-row').forEach(function (row) {
+    var radios = row.querySelectorAll('input[type=radio]');
+    if (!radios.length) return;
+    var key = radios[0].name.replace('perm_', '');
+    var want = levels[key] || 'none';
+    var hit = Array.prototype.find.call(radios, function (r) { return r.value === want; }) || radios[0];
+    hit.checked = true;
+  });
+});
+</script>
+{% endblock %}

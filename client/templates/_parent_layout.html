@@ -1,0 +1,68 @@
+{% from "_brand.html" import brand %}
+{% from "_account_menu.html" import account_menu %}
+<!DOCTYPE html>
+{% from "_parent_icons.html" import parent_icon %}
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<title>{% block page_title %}{% set _pt = self.title()|striptags|trim %}{% if _pt %}{{ _pt }} · {% endif %}Parent Portal{% endblock %} · TarvyX</title>
+<link rel="stylesheet" href="/static/css/tokens.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/css/app.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/css/tt-status.css?v={{ asset_v }}">
+{% block head %}{% endblock %}
+<link rel="stylesheet" href="/static/css/theme.css?v={{ asset_v }}">
+</head>
+<body class="parent-portal">
+<div class="shell parent-shell">
+
+  <aside class="sidebar" id="sidebar" aria-label="Parent navigation">
+    <div class="sb-logo-row has-brand">
+      <a class="sb-brand-wrap" href="/parent/dashboard" aria-label="Parent Portal home">{{ brand("sm") }}<span class="sb-portal">Parent Portal</span></a>
+      <button class="sb-close" type="button" data-nav-close aria-label="Close menu">{{ icon('x', 18) }}</button>
+    </div>
+    <nav class="sb-nav">
+      <div class="nav-label">My children</div>
+      {% for c in children %}
+      <a href="/parent/dashboard?student_id={{ c.id }}" class="nav-child {% if sel and sel.id==c.id %}on{% endif %}">
+        <span class="sb-avatar" style="width:32px;height:32px;">{{ (c.full_name or '?')[:1]|upper }}</span>
+        <span style="min-width:0;">
+          <span class="nc-name" style="display:block;">{{ c.full_name or 'Unnamed #' ~ c.id }}</span>
+          <span class="nc-sub">{{ c.grade or 'No grade set' }}</span>
+        </span>
+      </a>
+      {% else %}
+      <p class="nav-empty">No children linked yet. Please contact the school admin.</p>
+      {% endfor %}
+
+      <div class="nav-label">Menu</div>
+      <a href="/parent/dashboard{% if sel %}?student_id={{ sel.id }}{% endif %}" class="nav-a {% if page=='dashboard' %}on{% endif %}">{{ icon('progress-report') }}<span class="nav-tip">Progress Report</span></a>
+      <a href="/parent/bills" class="nav-a {% if page=='bills' %}on{% endif %}">{{ icon('parent-bills') }}<span class="nav-tip">Fees &amp; Bills</span></a>
+      <a href="/parent/helpdesk" class="nav-a {% if page=='helpdesk' %}on{% endif %}">{{ icon('help-desk') }}<span class="nav-tip">Help Desk</span></a>
+    </nav>
+    {% set acct_items = [('/parent/dashboard', 'Progress report', 'trending-up'), ('/parent/bills', 'Fees & bills', 'parent-bills'), ('/parent/helpdesk', 'Help Desk', 'help-desk')] %}
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="tb-left">
+        <button class="icon-btn mob-btn" id="mob-btn" type="button" data-nav-open aria-label="Open menu">{{ icon('menu', 20) }}</button>
+        <div class="topbar-title">{% block title %}{% endblock %}</div>
+      </div>
+      <div class="tb-right">
+        <button class="icon-btn" type="button" id="themeToggle" data-theme-toggle aria-label="Switch light or dark mode" title="Light / dark mode">{{ icon('moon', 18, 'theme-ic-moon') }}{{ icon('sun', 18, 'theme-ic-sun') }}</button>
+        {{ account_menu('acct-top', parent.full_name, 'Parent / Guardian', parent.email, acct_items, '/parent/logout', 'top') }}
+      </div>
+    </header>
+
+    <div class="page fade-in">{% block content %}{% endblock %}</div>
+  </main>
+</div>
+
+<script src="/static/js/shell.js?v={{ asset_v }}"></script>
+<script src="/static/js/premium.js?v={{ asset_v }}"></script>
+<script src="/static/js/flex-select.js?v={{ asset_v }}"></script>
+<script src="/static/js/tt-status.js?v={{ asset_v }}"></script>
+<script src="/static/js/next-class.js?v={{ asset_v }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

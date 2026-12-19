@@ -1,0 +1,18 @@
+{% extends "_layout.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-head"><div class="card-head-left"><span class="ic-tile dash-heading-icon" style="--tile:34px;">{{ icon('notifications', 17) }}</span>All Notifications ({{ notices|length }})</div></div>
+  {% for n in notices %}
+  <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);" data-search="{{ n.title }} {{ n.body }}">
+    <span style="width:9px;height:9px;border-radius:50%;background:{{ n.color }};flex-shrink:0;margin-top:5px;"></span>
+    <div style="flex:1;">
+      <div style="font-weight:600;color:var(--white);font-size:.9rem;">{{ n.title }}</div>
+      <div style="font-size:.8rem;color:var(--gray2);margin-top:2px;">{{ n.body }}</div>
+      <div style="font-size:.7rem;color:var(--gray3);margin-top:4px;">{{ n.posted_on }}</div>
+    </div>
+  </div>
+  {% else %}<p style="color:var(--gray3);text-align:center;padding:24px;">No notifications yet.</p>{% endfor %}
+  <p id="siteSearchEmpty" style="display:none;color:var(--gray3);text-align:center;padding:24px;">No notifications match your search.</p>
+</div>
+{% endblock %}

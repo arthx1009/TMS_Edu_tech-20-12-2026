@@ -1,0 +1,18 @@
+{% extends "_admin_layout.html" %}
+{% from "_admin_icons.html" import admin_icon %}
+{% block title %}Activity Log{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-head"><div class="card-head-left">{{ admin_icon('activity-history', 28) }} Full Activity Log ({{ log|length }})</div></div>
+  {% for a in log %}
+  <div style="display:flex;align-items:center;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+    <span class="tag tag-purple">{{ a.actor_role }}</span>
+    <div style="flex:1;min-width:180px;">
+      <div style="font-size:.84rem;font-weight:600;color:var(--white);">{{ a.actor_name }} · {% if a.action == 'download_backup' %}<span class="tag tag-yellow" style="font-size:.7rem;">Downloaded the database backup</span>{% elif a.action == 'restore_database' %}<span class="tag tag-coral" style="font-size:.7rem;">Restored the database from a backup</span>{% elif a.action == 'restore_database_failed' %}<span class="tag tag-coral" style="font-size:.7rem;">Database restore refused</span>{% elif a.action == 'download_backup_failed' %}<span class="tag tag-coral" style="font-size:.7rem;">Database download failed</span>{% else %}{{ a.action.replace('_',' ') }}{% endif %}</div>
+      {% if a.detail %}<div style="font-size:.72rem;color:var(--gray3);">{{ a.detail }}</div>{% endif %}
+    </div>
+    <span style="font-size:.68rem;color:var(--gray3);white-space:nowrap;">{{ a.created_at }}</span>
+  </div>
+  {% else %}<p style="color:var(--gray3);font-size:.84rem;text-align:center;padding:14px;">No activity recorded yet.</p>{% endfor %}
+</div>
+{% endblock %}

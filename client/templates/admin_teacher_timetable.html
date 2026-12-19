@@ -1,0 +1,74 @@
+{% extends "_admin_layout.html" %}
+{% from "_admin_icons.html" import admin_icon %}
+{% from "_day_classes.html" import day_classes %}
+{% block title %}Teacher Timetable{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:16px;">
+  <form method="get" action="/admin/teacher-timetable" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;">
+    <div class="field" style="margin:0;"><label>Teacher</label>
+      <select class="inp" style="width:auto;" name="teacher_id" onchange="this.form.submit()">
+        <option value="">All teachers</option>
+        {% for t in teachers %}<option value="{{ t.id }}" {% if f_teacher == t.id|string %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+      </select></div>
+    <div class="field" style="margin:0;"><label>View</label>
+      <select class="inp" style="width:auto;" name="view" onchange="this.form.submit()">
+        <option value="weekly" {% if view=='weekly' %}selected{% endif %}>Weekly</option>
+        <option value="daily" {% if view=='daily' %}selected{% endif %}>Daily</option>
+      </select></div>
+    {% if view == 'daily' %}
+    <a class="btn btn-ghost btn-sm" style="text-decoration:none;" href="/admin/teacher-timetable?view=daily&teacher_id={{ f_teacher }}&day={{ prev_day }}">← Prev</a>
+    <div class="field" style="margin:0;"><label>Date</label><input class="inp" style="width:auto;" type="date" name="day" value="{{ day }}" onchange="this.form.submit()"></div>
+    <a class="btn btn-ghost btn-sm" style="text-decoration:none;" href="/admin/teacher-timetable?view=daily&teacher_id={{ f_teacher }}&day={{ next_day }}">Next →</a>
+    {% endif %}
+    <a class="btn btn-ghost btn-sm" style="text-decoration:none;margin-left:auto;" href="/admin/timetable">{{ admin_icon('timetable', 20) }} Schedule classes</a>
+  </form>
+  <div class="tt-legend" style="margin-top:10px;">
+    <span><i style="background:#22c55e"></i>Running now</span><span><i style="background:#eab308"></i>Upcoming</span>
+    <span><i style="background:#ef4444"></i>Completed</span><span><i style="background:#94a3b8"></i>No class</span>
+  </div>
+</div>
+
+{% for b in boards %}
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-head">
+    <div class="card-head-left">{{ admin_icon('teacher', 28) }} {{ b.teacher.full_name }} <span style="font-weight:400;font-size:.76rem;color:var(--gray3);">· {{ b.teacher.subject }} · {{ b.total }} weekly class(es) · {{ b.weekly_hours }}h/week</span></div>
+    {% if b.overlaps %}<span class="tag tag-coral">{{ admin_icon('disabled-account', 18) }} {{ b.overlaps }} overlapping slot(s)</span>{% endif %}
+  </div>
+  {% if view == 'daily' %}
+    <div style="font-size:.8rem;color:var(--gray2);margin-bottom:6px;">{{ weekday }}, {{ day }}</div>
+    {{ day_classes(b.sessions, day, today, show_teacher=False, att_link='/admin/teacher-attendance?teacher_id=' ~ b.teacher.id ~ '&att_date=', admin_icons=True) }}
+  {% else %}
+  <div class="wk-grid">
+    {% for d in days %}
+    <div class="wk-col {% if d == today_name %}wk-today{% endif %}">
+      <div class="wk-head">{{ d }}{% if d == today_name %}<b>TODAY</b>{% endif %}</div>
+      {% for r in b.week[d] %}
+      <div class="wk-chip tt-slot" data-day="{{ r.day }}" data-start="{{ r.start_time }}" data-end="{{ r.end_time }}" {% if r.overlap %}style="outline:2px solid #ef4444;"{% endif %}>
+        <div class="wk-time">{{ r.start_time }}–{{ r.end_time }}</div>
+        <div class="wk-meta">{{ r.duration }}</div>
+        <div class="wk-subj">{{ r.class_name or r.subject }}</div>
+        <div class="wk-meta">{{ admin_icon('teacher', 18) }} {{ r.who }}</div>
+        {% if r.overlap %}<div class="wk-meta" style="color:#ef4444;">{{ admin_icon('disabled-account', 18) }} overlaps</div>{% endif %}
+        <span class="st-label"></span>
+        {% if r.meeting_link %}<a class="join-btn" href="{{ r.meeting_link }}" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;font-size:.66rem;text-decoration:none;">{{ admin_icon('teacher-timetable', 18) }} Link</a>{% endif %}
+      </div>
+      {% else %}<div class="wk-chip tt-none">{{ admin_icon('timetable', 18) }} No class</div>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="card" style="text-align:center;color:var(--gray3);">No active teachers yet.</div>
+{% endfor %}
+<style>
+  .wk-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;}
+  .wk-col{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:8px 6px;min-height:120px;}
+  .wk-col.wk-today{border-color:var(--purple);}
+  .wk-head{font-size:.72rem;font-weight:700;color:var(--gray2);text-align:center;text-transform:uppercase;margin-bottom:8px;}
+  .wk-head b{display:block;font-size:.6rem;color:var(--purple);}
+  .wk-chip{border-radius:9px;padding:7px 6px;margin-bottom:6px;font-size:.72rem;border:1px solid var(--border);text-align:center;}
+  .wk-time{font-weight:700;color:var(--white);} .wk-subj{color:var(--gray1);margin-top:2px;} .wk-meta{color:var(--gray3);font-size:.66rem;margin-top:2px;}
+  @media (max-width:900px){ .wk-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+</style>
+{% endblock %}

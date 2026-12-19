@@ -1,0 +1,859 @@
+{% from "_account_menu.html" import account_menu %}
+<!DOCTYPE html>
+{% from "_teacher_icons.html" import teacher_icon %}
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<link rel="stylesheet" href="/static/css/tokens.css?v={{ asset_v }}">
+<title>Dashboard · Teacher Portal · TarvyX</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #060816; --bg2: #0b1024; --card: rgba(255,255,255,0.08);
+    --border: rgba(255,255,255,0.12); --p1: #8B5CF6; --p2: #2563eb; --p3: #22d3ee;
+    --text: #f8fafc; --muted: #94a3b8;
+    --green: #34d399; --orange: #f59e0b; --red: #f87171; --shadow: 0 24px 60px rgba(5,8,24,0.45);
+  }
+  body { font-family: 'Inter', sans-serif; background: radial-gradient(circle at top left, rgba(139,92,246,0.16), transparent 30%), linear-gradient(135deg, #060816 0%, #080b1e 42%, #120f2b 100%); color: var(--text); min-height: 100vh; display: flex; overflow-x: hidden; }
+  body[data-theme='light'] {
+    --bg: #f8fafc; --bg2: #eef2ff; --card: rgba(255,255,255,0.92); --border: rgba(148,163,184,0.22);
+    --text: #071024; --muted: #475569; --green: #16a34a; --orange: #F59E0B; --red: #b91c1c;
+    --shadow: 0 24px 60px rgba(148,163,184,0.14);
+    background: radial-gradient(circle at top left, rgba(139,92,246,0.08), transparent 40%), linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #dbeafe 100%);
+  }
+  body[data-theme='light'] .sidebar { background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(247,250,255,0.98)); border-color: rgba(148,163,184,0.18); box-shadow: 18px 0 40px rgba(148,163,184,0.12); }
+  body[data-theme='light'] .search-box { background: rgba(255,255,255,0.9); color: var(--text); border-color: rgba(148,163,184,0.18); }
+  body[data-theme='light'] .notif-btn, body[data-theme='light'] .logout-btn, body[data-theme='light'] .topbar,
+  body[data-theme='light'] .card, body[data-theme='light'] .stat-card, body[data-theme='light'] .session-item,
+  body[data-theme='light'] .res-card { background: rgba(255,255,255,0.92); border-color: rgba(148,163,184,0.18); box-shadow: var(--shadow); }
+  .sidebar { width: 240px; min-height: 100vh; background: linear-gradient(180deg, rgba(9,12,30,0.97), rgba(7,10,25,0.97)); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 24px 16px; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; box-shadow: 18px 0 40px rgba(2,6,23,0.26); backdrop-filter: blur(20px); }
+  .logo { font-family:var(--font-head); font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--p1), var(--p3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 3px; margin-bottom: 8px; }
+  .logo-sub { font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 32px; }
+  .nav-label { font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin: 20px 0 8px 8px; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; cursor: pointer; font-size: 14px; color: var(--muted); transition: all 0.2s; margin-bottom: 2px; border: 1px solid transparent; }
+  .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); border-color: rgba(255,255,255,0.08); }
+  .nav-item.active { background: linear-gradient(135deg, rgba(139,92,246,0.24), rgba(34,211,238,0.16)); color: #C084FC; border-left: 2px solid var(--p1); }
+  .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+  .sidebar-footer { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border); }
+  .mentor-card { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04)); border: 1px solid var(--border); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--p1), var(--p2)); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; font-family:var(--font-head); flex-shrink: 0; }
+  .mentor-info .name { font-size: 13px; font-weight: 600; }
+  .mentor-info .role { font-size: 11px; color: var(--muted); }
+  .main { margin-left: 240px; flex: 1; padding: 28px 32px; max-width: calc(100vw - 240px); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; padding: 16px 18px; background: rgba(255,255,255,0.035); border: 1px solid var(--border); border-radius: 16px; backdrop-filter: blur(14px); box-shadow: var(--shadow); position: relative; z-index: 300; }
+  .page-title { font-family:var(--font-head); font-size: 20px; font-weight: 600; background: linear-gradient(135deg, #C084FC, var(--p3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .search-box { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 12px; padding: 8px 14px; color: var(--text); font-size: 13px; outline: none; width: 220px; backdrop-filter: blur(8px); }
+  .search-box::placeholder { color: var(--muted); }
+  .notif-btn, .theme-toggle { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; position: relative; backdrop-filter: blur(8px); color: var(--text); }
+  .notif-dot { width: 8px; height: 8px; background: var(--p1); border-radius: 50%; position: absolute; top: 6px; right: 6px; border: 2px solid var(--bg2); }
+  .notif-panel { position: absolute; top: 54px; right: 0; width: 320px; max-height: 380px; overflow-y: auto; background: linear-gradient(145deg,rgba(9,12,30,0.98),rgba(8,10,24,0.98)); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); z-index: 200; display: none; }
+  .notif-panel.open { display: block; }
+  .notif-panel-head { padding: 12px 14px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: space-between; }
+  .notif-list { padding: 6px; }
+  .notif-item { padding: 9px 11px; border-radius: 10px; margin-bottom: 4px; font-size: 12px; border-left: 2px solid var(--clr, var(--p1)); background: rgba(255,255,255,0.03); color: var(--text); }
+  .notif-item:hover { background: rgba(255,255,255,0.06); }
+  .logout-btn { font-size: 12px; padding: 7px 14px; border-radius: 10px; background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.25); color: #fecaca; cursor: pointer; font-family: inherit; text-decoration: none; }
+  .logout-btn:hover { background: rgba(248,113,113,.22); }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card { background: linear-gradient(145deg, rgba(255,255,255,0.09), rgba(255,255,255,0.04)); border: 1px solid var(--border); border-radius: 18px; padding: 20px; position: relative; overflow: hidden; box-shadow: var(--shadow); backdrop-filter: blur(16px); }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+  .stat-card:nth-child(1)::before { background: linear-gradient(90deg,var(--p1),var(--p2)); }
+  .stat-card:nth-child(2)::before { background: linear-gradient(90deg,var(--p2),var(--p3)); }
+  .stat-card:nth-child(3)::before { background: linear-gradient(90deg,var(--green),var(--p3)); }
+  .stat-card:nth-child(4)::before { background: linear-gradient(90deg,var(--orange),var(--red)); }
+  .stat-icon { font-size: 28px; margin-bottom: 12px; }
+  .stat-value { font-family:var(--font-head); font-size: 28px; font-weight: 800; background: linear-gradient(135deg,#fff,#C084FC); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; margin-bottom: 6px; }
+  body[data-theme='light'] .stat-value { -webkit-text-fill-color: initial; background: none; color: var(--text); }
+  .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .stat-note { font-size: 11px; color: var(--muted); margin-top: 8px; font-style: italic; }
+  .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .card { background: linear-gradient(145deg, rgba(255,255,255,0.09), rgba(255,255,255,0.04)); border: 1px solid var(--border); border-radius: 18px; padding: 22px; overflow: hidden; box-shadow: var(--shadow); backdrop-filter: blur(16px); }
+  .card-wide { grid-column: span 2; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .card-title span { font-size: 18px; }
+  .card-action { font-size: 12px; color: #C084FC; cursor: pointer; padding: 6px 12px; border: 1px solid rgba(139,92,246,.35); border-radius: 8px; background: rgba(139,92,246,.06); }
+  .chart-wrap { position: relative; height: 160px; display: flex; align-items: flex-end; gap: 10px; padding-bottom: 24px; }
+  .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; position: relative; }
+  .bar { width: 100%; border-radius: 8px 8px 0 0; position: relative; box-shadow: 0 8px 24px rgba(15,23,42,0.2); }
+  .bar.sessions { background: linear-gradient(180deg,var(--p1),var(--p2)); }
+  .bar.completed { background: linear-gradient(180deg,var(--green),#059669); }
+  .bar-label { font-size: 10px; color: var(--muted); position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  .chart-legend { display: flex; gap: 16px; margin-top: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 3px; }
+  .students-table { width: 100%; border-collapse: collapse; }
+  .students-table th { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  .students-table td { padding: 13px 12px; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .students-table tr:last-child td { border-bottom: none; }
+  .students-table tbody tr { cursor: pointer; }
+  .students-table tr:hover td { background: rgba(255,255,255,.04); }
+  .student-name { display: flex; align-items: center; gap: 10px; }
+  .s-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .progress-bar-wrap { height: 6px; background: rgba(255,255,255,.08); border-radius: 4px; overflow: hidden; width: 80px; }
+  .progress-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg,var(--p1),var(--p3)); }
+  .badge { font-size: 11px; padding: 4px 9px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+  .badge.completed { background: rgba(52,211,153,.16); color: var(--green); border: 1px solid rgba(52,211,153,0.28); }
+  .badge.on-track { background: rgba(139,92,246,.16); color: #C084FC; border: 1px solid rgba(139,92,246,0.28); }
+  .badge.at-risk { background: rgba(248,113,113,.16); color: var(--red); border: 1px solid rgba(248,113,113,0.28); }
+  .schedule-list { display: flex; flex-direction: column; gap: 12px; }
+  .session-item { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--border); }
+  .session-time { font-family:var(--font-head); font-size: 12px; color: #C084FC; min-width: 56px; text-align: center; font-weight: 600; }
+  .session-divider { width: 2px; height: 36px; border-radius: 2px; flex-shrink: 0; }
+  .session-info .s-title { font-size: 13px; font-weight: 600; }
+  .session-info .s-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .online-tag { margin-left: auto; font-size: 11px; padding: 6px 13px; border-radius: 8px; font-weight: 600; background: linear-gradient(135deg,var(--p1),var(--p2)); color: #fff; }
+  .donut-wrap { display: flex; align-items: center; gap: 28px; }
+  .donut-legend { display: flex; flex-direction: column; gap: 12px; }
+  .donut-item { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 4px 0; }
+  .donut-color { width: 10px; height: 10px; border-radius: 4px; }
+  .donut-val { font-weight: 700; color: var(--text); }
+  .donut-key { color: var(--muted); font-size: 12px; }
+  .section-tabs { display: none; }
+  .section { display: none; }
+  .section.visible { display: block; }
+  .analytics-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .mini-stat { background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03)); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow); backdrop-filter: blur(12px); }
+  .mini-stat-info .val { font-family:var(--font-head); font-size: 22px; font-weight: 800; color: #fff; }
+  body[data-theme='light'] .mini-stat-info .val { color: var(--text); }
+  .mini-stat-info .key { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .mini-stat-icon { font-size: 32px; }
+  #toast { position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(60px);background:linear-gradient(135deg,rgba(139,92,246,.92),rgba(34,211,238,.86));color:#fff;padding:10px 22px;border-radius:30px;font-size:13px;font-weight:600;backdrop-filter:blur(10px);transition:transform .3s;z-index:999;pointer-events:none;white-space:nowrap;box-shadow:0 16px 40px rgba(15,23,42,0.28); }
+  .modal-overlay{position:fixed;inset:0;background:rgba(2,2,10,.7);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:500;}
+  .modal-overlay.open{display:flex;}
+  .modal-box{background:linear-gradient(145deg,rgba(9,12,30,0.95),rgba(8,10,24,0.95));border:1px solid var(--border);border-radius:18px;padding:28px;width:380px;max-width:90vw;position:relative;box-shadow:var(--shadow);}
+  body[data-theme='light'] .modal-box{background:linear-gradient(145deg,rgba(255,255,255,0.98),rgba(247,250,255,0.98));}
+  .modal-close{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;}
+  .modal-title{font-family:var(--font-head);font-size:16px;margin-bottom:4px;color:var(--text);}
+  .modal-sub{font-size:12px;color:var(--muted);margin-bottom:18px;}
+  .modal-row{display:flex;justify-content:space-between;font-size:13px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);}
+  .modal-row .k{color:var(--muted);}
+  .modal-actions{display:flex;gap:10px;margin-top:22px;}
+  .modal-actions .btn{flex:1;padding:11px;font-size:13px;border:none;border-radius:10px;cursor:pointer;font-weight:600;background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;text-align:center;text-decoration:none;display:block;}
+  .week-summary{display:flex;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
+  .week-pill{background:linear-gradient(145deg,rgba(255,255,255,0.08),rgba(255,255,255,0.04));border:1px solid var(--border);border-radius:12px;padding:12px 18px;font-size:12px;color:var(--muted);box-shadow:var(--shadow);backdrop-filter:blur(12px);}
+  .week-pill b{color:#fff;font-family:var(--font-head);font-size:15px;display:block;margin-bottom:2px;}
+  body[data-theme='light'] .week-pill b{color:var(--text);}
+  .week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;}
+  :root{--purple:#a78bfa;}
+  .join-btn{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;border:none;border-radius:10px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .join-btn:hover{filter:brightness(1.1);}
+  /* Timetable live status — set by JS from the slot's day/start/end */
+  .class-chip.st-running{background:rgba(34,197,94,.18);border-color:#22c55e;box-shadow:0 0 0 1px rgba(34,197,94,.35);}
+  .class-chip.st-upcoming{background:rgba(234,179,8,.16);border-color:#eab308;}
+  .class-chip.st-ended{background:rgba(239,68,68,.14);border-color:#ef4444;}
+  .class-chip.st-none{background:rgba(148,163,184,.10);border:1px dashed rgba(148,163,184,.45);color:#94a3b8;cursor:not-allowed;opacity:.7;text-align:center;padding:14px 6px;}
+  .class-chip.st-running .ct{color:#22c55e;} .class-chip.st-upcoming .ct{color:#eab308;} .class-chip.st-ended .ct{color:#ef4444;}
+  .st-label{display:inline-block;margin-top:4px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;}
+  .st-running .st-label{background:#22c55e;color:#fff;} .st-upcoming .st-label{background:#eab308;color:#111;}
+  .st-ended .st-label{background:#ef4444;color:#fff;}
+  .session-item.st-running{border-color:#22c55e;} .session-item.st-upcoming{border-color:#eab308;} .session-item.st-ended{border-color:#ef4444;}
+  .tt-join-locked{opacity:.45;cursor:not-allowed!important;filter:grayscale(.6);}
+  .tt-none{background:rgba(148,163,184,.10);border:1px dashed rgba(148,163,184,.45);color:#94a3b8;opacity:.8;}
+  .tt-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);}
+  .tt-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;}
+  .day-col{background:linear-gradient(145deg,rgba(255,255,255,0.07),rgba(255,255,255,0.03));border:1px solid var(--border);border-radius:14px;padding:12px 8px;min-height:220px;box-shadow:var(--shadow);}
+  .day-col-header{font-size:11px;color:var(--muted);text-align:center;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+  .day-col-header b{display:block;font-size:11px;color:#C084FC;margin-top:2px;letter-spacing:1px;height:14px;font-weight:700;}
+  .day-col.today{border-color:rgba(139,92,246,.4);background:linear-gradient(145deg,rgba(139,92,246,0.12),rgba(139,92,246,0.06));}
+  .class-chip{background:linear-gradient(145deg,rgba(139,92,246,0.12),rgba(139,92,246,0.04));border:1px solid rgba(139,92,246,.28);border-radius:10px;padding:8px;margin-bottom:8px;cursor:pointer;font-size:11px;}
+  .class-chip:hover{background:linear-gradient(145deg,rgba(139,92,246,0.18),rgba(139,92,246,0.08));}
+  .class-chip .ct{font-weight:700;color:#C084FC;}
+  .class-chip .cs{color:var(--muted);margin-top:2px;}
+  .empty-day{font-size:11px;color:#475569;text-align:center;margin-top:30px;}
+  .chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+  .chip{padding:7px 14px;border-radius:20px;font-size:12px;border:1px solid var(--border);color:var(--muted);cursor:pointer;background:rgba(255,255,255,0.04);backdrop-filter:blur(8px);}
+  .chip.active{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;border-color:transparent;}
+  .res-section-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:20px 0 10px;font-weight:700;}
+  .res-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+  .res-card{background:linear-gradient(145deg,rgba(255,255,255,0.08),rgba(255,255,255,0.03));border:1px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;font-size:12px;box-shadow:var(--shadow);color:inherit;text-decoration:none;display:block;}
+  .res-card{display:flex;flex-direction:column;gap:4px;height:100%;}
+  .res-item{position:relative;}
+  .res-title{font-weight:600;font-size:13px;line-height:1.3;}
+  .res-sub{color:var(--muted);font-size:11px;}
+  .res-del{position:absolute;top:6px;right:6px;margin:0;}
+  .res-del button{width:28px;height:28px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
+  .res-del button:hover{background:#FDECEC;color:#DC2626;border-color:#F8C9C9;}
+  .res-card:hover{border-color:rgba(139,92,246,.4);}
+  .res-card .res-icon{font-size:20px;margin-bottom:8px;}
+  .res-card .res-icon .teacher-icon{width:28px;height:28px;}
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:18px;margin:20px 0 32px;}
+  .podium-spot{text-align:center;width:130px;}
+  .podium-avatar{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-weight:700;font-size:16px;margin:0 auto 8px;border:2px solid var(--border);background:linear-gradient(135deg,var(--p1),var(--p3));}
+  .podium-name{font-size:13px;font-weight:700;}
+  .podium-stars{font-size:12px;color:#fcd34d;margin-top:2px;font-weight:600;}
+  .podium-bar{margin-top:10px;border-radius:10px 10px 0 0;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-weight:800;font-size:20px;color:#fff;}
+  .podium-spot.rank-1 .podium-bar{height:90px;background:linear-gradient(180deg,#fbbf24,#f59e0b);}
+  .podium-spot.rank-1 .podium-avatar{border-color:#fbbf24;}
+  .podium-spot.rank-2 .podium-bar{height:62px;background:linear-gradient(180deg,#cbd5e1,#94a3b8);}
+  .podium-spot.rank-3 .podium-bar{height:46px;background:linear-gradient(180deg,#fb923c,#ea580c);}
+  .crown{font-size:18px;}
+  .rank-table{width:100%;border-collapse:collapse;margin-top:12px;}
+  .rank-table td{padding:11px 12px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.05);}
+  .rank-table tr.me{background:linear-gradient(90deg,rgba(139,92,246,0.12),rgba(139,92,246,0.04));}
+  .rank-num{font-family:var(--font-head);color:var(--muted);width:30px;font-weight:700;}
+  @media (max-width: 1100px) {
+    .stats-grid,.analytics-row{grid-template-columns:repeat(2,1fr);}
+    .dashboard-grid{grid-template-columns:1fr;}
+    .card-wide{grid-column:span 1;}
+    .res-grid,.week-grid{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width: 800px) {
+    .sidebar{display:none;} .main{margin-left:0;max-width:100vw;padding:16px;}
+    .stats-grid,.analytics-row{grid-template-columns:1fr;}
+  }
+</style>
+<link rel="stylesheet" href="/static/css/theme.css?v={{ asset_v }}">
+</head>
+<body class="tp">
+{% from "_day_classes.html" import day_classes %}
+{% set tp_active = "overview" %}{% include "_teacher_sidebar.html" %}
+
+<main class="main">
+  <div class="topbar" style="position:relative;">
+    <button class="icon-btn mob-btn" type="button" data-nav-open aria-label="Open menu">{{ icon('menu', 20) }}</button>
+    <div>
+      <div class="page-title" id="pageTitle">Overview</div>
+      <div class="tp-sub" style="font-size:12px;color:var(--muted);margin-top:2px">{{ today_name }} · Live from your TarvyX database</div>
+    </div>
+    <div class="topbar-right">
+      <input class="search-box" id="studentSearch" placeholder=" Search students…" oninput="filterStudents(this.value)"/>
+      <button class="notif-btn" onclick="toggleNotif()" title="Notifications"><span class="ei">{{ icon('bell') }}</span><span class="notif-dot" id="notifDot" style="display:none;"></span></button>
+      <div class="notif-panel" id="notifPanel">
+        <div class="notif-panel-head"><span class="ei">{{ icon('bell') }}</span> Notifications <span id="notifCount" style="font-size:11px;color:var(--muted);font-weight:400;"></span></div>
+        <div class="notif-list" id="notifList"><div class="notif-item">Loading…</div></div>
+      </div>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch light or dark mode" title="Light / dark mode">{{ icon('moon', 18, 'theme-ic-moon') }}{{ icon('sun', 18, 'theme-ic-sun') }}</button>
+      {{ account_menu('acct-top', teacher.full_name, (teacher.subject or 'General') ~ ' Teacher', teacher.email, [('/teacher/profile', 'My profile', 'user-round'), ('/teacher/studio/settings', 'Preferences', 'settings'), ('/teacher/ptm?tab=analytics', 'Payslips & my attendance', 'bill-wallet'), ('/teacher/helpdesk', 'Help Desk', 'helpdesk')], '/teacher/logout', 'top') }}
+    </div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="section visible" id="sec-overview">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon">{{ teacher_icon('students-group', 42) }}</div><div class="stat-value">{{ total_students }}</div><div class="stat-label">My Students</div></div>
+      <div class="stat-card"><div class="stat-icon">{{ teacher_icon('homework', 42) }}</div><div class="stat-value">{{ total_homework }}</div><div class="stat-label">Homework Assigned</div></div>
+      <div class="stat-card"><div class="stat-icon">{{ teacher_icon('completion-rate', 42) }}</div><div class="stat-value">{{ completion_rate }}%</div><div class="stat-label">Completion Rate</div></div>
+      <div class="stat-card"><div class="stat-icon">{{ teacher_icon('open-doubts', 42) }}</div><div class="stat-value">{{ open_doubts }}</div><div class="stat-label">Open Doubts</div></div>
+    </div>
+    <div class="dashboard-grid">
+      <div class="card card-wide">
+        <div class="card-header"><div class="card-title"><span>{{ teacher_icon('analytics', 28) }}</span> Weekly Homework Load</div></div>
+        <div class="chart-wrap" id="weeklyChart"></div>
+        <div class="chart-legend">
+          <div class="legend-item">{{ teacher_icon('homework', 20) }}<div class="legend-dot" style="background:var(--p1)"></div>Assigned</div>
+          <div class="legend-item">{{ teacher_icon('verified', 20) }}<div class="legend-dot" style="background:var(--green)"></div>Submitted</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span>{{ teacher_icon('progress-target', 28) }}</span> Student Progress</div></div>
+        <div class="donut-wrap">
+          <svg width="110" height="110" viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="42" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="14"/>
+            <circle cx="55" cy="55" r="42" fill="none" stroke="url(#g1)" stroke-width="14"
+              stroke-dasharray="{{ 264 * overall_pct // 100 }} 264" stroke-linecap="round" transform="rotate(-90 55 55)"/>
+            <defs><linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>
+            <text x="55" y="51" text-anchor="middle" fill="currentColor" font-size="16" font-family="Plus Jakarta Sans, Inter, sans-serif" font-weight="700">{{ overall_pct }}%</text>
+            <text x="55" y="65" text-anchor="middle" fill="#64748b" font-size="9">Overall</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="donut-item">{{ teacher_icon('student-progress', 20) }}<div class="donut-color" style="background:linear-gradient(135deg,#7C3AED,#06b6d4)"></div><div><div class="donut-val">{{ bucket_counts['on-track'] }}</div><div class="donut-key">On Track</div></div></div>
+            <div class="donut-item">{{ teacher_icon('verified', 20) }}<div class="donut-color" style="background:#10b981"></div><div><div class="donut-val">{{ bucket_counts['completed'] }}</div><div class="donut-key">Completed</div></div></div>
+            <div class="donut-item">{{ teacher_icon('absent', 20) }}<div class="donut-color" style="background:#f59e0b"></div><div><div class="donut-val">{{ bucket_counts['at-risk'] }}</div><div class="donut-key">At Risk</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card card-wide">
+        <div class="card-header"><div class="card-title"><span>{{ teacher_icon('trophy', 28) }}</span> Top Students by XP</div><div class="card-action" onclick="switchSection('students',document.querySelector('.nav-item[data-section="students"]'))">View All</div></div>
+        <table class="students-table"><thead><tr><th>Student</th><th>Grade</th><th>HW Progress</th><th>XP</th><th>Status</th></tr></thead><tbody id="topStudentBody"></tbody></table>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span>{{ teacher_icon('schedule', 28) }}</span> Today's Sessions ({{ today_name }})</div><div class="card-action" onclick="switchSection('schedule',document.querySelector('.nav-item[data-section="schedule"]'))">Full View</div></div>
+        <div class="schedule-list">
+          {% for r in today_schedule %}
+          <div class="session-item tt-slot" data-day="{{ r.day }}" data-start="{{ r.slot }}" data-end="{{ r.period_end }}">
+            <div class="session-time">{{ r.slot }}</div>
+            <div class="session-divider" style="background:{{ r.color }}"></div>
+            <div class="session-info"><div class="s-title">{{ r.subject }}</div><div class="s-sub">{{ r.slot }}–{{ r.period_end }}{% if r.class_name %} · {{ r.class_name }}{% endif %}{% if r.room %} · {% if not (r.room|lower|trim).startswith('room') %}Room {% endif %}{{ r.room }}{% endif %}</div><span class="st-label"></span></div>
+            {% if r.is_online %}{% if r.meeting_link %}<a class="online-tag tt-join" href="{{ r.meeting_link }}" target="_blank" rel="noopener">{{ teacher_icon('learning-video', 18) }} Join</a>{% else %}<span class="online-tag" style="opacity:.5;" title="Link not set yet">{{ teacher_icon('learning-video', 18) }} Join</span>{% endif %}{% endif %}
+          </div>
+          {% else %}<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:14px;">No classes scheduled today.</p>{% endfor %}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span>{{ teacher_icon('notification', 28) }}</span> Notifications</div></div>
+        {% for n in teacher_notices %}
+        <div style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);">
+          <div style="font-size:13px;font-weight:600;">{{ n.title }}</div>
+          {% if n.body %}<div style="font-size:12px;color:var(--muted);margin-top:2px;">{{ n.body }}</div>{% endif %}
+          <div style="font-size:11px;color:var(--muted);margin-top:3px;">{{ n.posted_on }}</div>
+        </div>
+        {% else %}<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:14px;">No notifications yet.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENTS -->
+  <div class="section" id="sec-students">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span>{{ teacher_icon('students-group', 28) }}</span> My Students ({{ total_students }})</div><div class="card-action" style="cursor:default;">Students enrolled in your classes · click a row for details</div></div>
+      <table class="students-table"><thead><tr><th>Student</th><th>Grade</th><th>HW Progress</th><th>XP · Level</th><th>Status</th></tr></thead><tbody id="allStudentBody"></tbody></table>
+    </div>
+
+    {% if sel %}
+    <div class="card" style="margin-top:20px;" id="studentDetail">
+      <div class="card-header">
+        <div class="card-title"><span>{{ sel.avatar_emoji if sel.avatar_emoji else teacher_icon('student-profile', 28) }}</span>
+          {{ sel.full_name.strip() if sel.full_name and sel.full_name.strip() else (sel.email or 'Unnamed student #' ~ sel.id) }}
+        </div>
+        <div class="card-action" style="cursor:default;">{{ sel.grade or '—' }}{% if sel_classes %} · {{ sel_classes|join(', ') }}{% endif %}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;">
+        <div class="mini-stat"><div class="mini-stat-info"><div class="val">{{ hw_done }}/{{ hw_total }}</div><div class="key">Homework Submitted</div></div></div>
+        <div class="mini-stat"><div class="mini-stat-info"><div class="val">{{ proj_done }}/{{ proj_total }}</div><div class="key">Projects Graded</div></div></div>
+        <div class="mini-stat"><div class="mini-stat-info"><div class="val">{{ sel_att.pct ~ '%' if sel_att.pct is not none else '—' }}</div><div class="key">Attendance in your classes ({{ sel_att.total }})</div></div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:16px;">
+        <div>
+          <div class="res-section-title">{{ teacher_icon('homework', 24) }} Homework</div>
+          {% for h in hw %}
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+            <div style="flex:1;">
+              <div style="font-size:.84rem;font-weight:600;">{{ h.title }}</div>
+              <div style="font-size:.72rem;color:var(--muted);">{{ h.subject }} · Due {{ h.due_date }}{% if h.teacher_file_path %} · <a href="/{{ h.teacher_file_path }}" target="_blank" style="color:inherit;">{{ teacher_icon('pdf-document', 18) }} PDF</a>{% endif %}{% if h.completed_on %} · Submitted {{ h.completed_on }}{% endif %}{% if h.file_path %} · <a href="{{ h.file_path }}" target="_blank" style="color:var(--purple);">{{ teacher_icon('assignment-document', 18) }} Student's file</a>{% endif %}</div>
+              {% if h.answer_text %}<details style="margin-top:4px;"><summary style="font-size:.72rem;color:var(--purple);cursor:pointer;">View answer</summary><div style="font-size:.78rem;white-space:pre-wrap;background:rgba(255,255,255,.04);border-radius:8px;padding:8px;margin-top:4px;">{{ h.answer_text }}</div></details>{% endif %}
+            </div>
+            <span class="badge {% if h.status=='submitted' %}completed{% elif h.status=='in-progress' %}on-track{% else %}at-risk{% endif %}">{{ h.status }}</span>
+          </div>
+          {% else %}<p style="color:var(--muted);font-size:.82rem;padding:8px 0;">No homework assigned yet.</p>{% endfor %}
+        </div>
+        <div>
+          <div class="res-section-title">{{ teacher_icon('assignment-document', 24) }} Projects</div>
+          {% for p in proj %}
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);">
+            <div style="flex:1;">
+              <div style="font-size:.84rem;font-weight:600;">{{ p.title }}</div>
+              <div style="font-size:.72rem;color:var(--muted);">{{ p.subject }} · {{ p.progress }}% · {{ p.status }}{% if p.teacher_file_path %} · <a href="/{{ p.teacher_file_path }}" target="_blank" style="color:inherit;">{{ teacher_icon('pdf-document', 18) }} PDF</a>{% endif %}</div>
+            </div>
+            {% if p.status in ('submitted','graded') %}
+            <form method="post" action="/teacher/ptm/wof" style="margin:0;">
+              <input type="hidden" name="student_id" value="{{ sel.id }}"><input type="hidden" name="project_id" value="{{ p.id }}">
+              <button class="card-action" type="submit" style="cursor:pointer;">{{ teacher_icon('achievement', 20) }} Pin</button>
+            </form>
+            {% endif %}
+          </div>
+          {% else %}<p style="color:var(--muted);font-size:.82rem;padding:8px 0;">No projects yet.</p>{% endfor %}
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:16px;">
+        <div>
+          <div class="res-section-title">{{ teacher_icon('scorecard', 24) }} Badges</div>
+          <div style="display:flex;flex-wrap:wrap;gap:9px;">
+            {% for b in badges %}<span class="badge on-track">{{ b.badge_icon }} {{ b.badge_name }}</span>{% else %}<p style="color:var(--muted);font-size:.82rem;">No badges earned yet.</p>{% endfor %}
+          </div>
+        </div>
+        <div>
+          <div class="res-section-title">{{ teacher_icon('attendance', 24) }} Recent Attendance (your classes) · <a href="/teacher/attendance" style="color:var(--purple);text-transform:none;">Mark attendance →</a></div>
+          {% for a in sel_attendance %}
+          <div style="display:flex;gap:8px;align-items:center;padding:5px 0;font-size:.78rem;border-bottom:1px solid var(--border);">
+            <span style="color:var(--muted);width:84px;">{{ a.att_date }}</span>
+            <span style="flex:1;">{{ a.class_name or '—' }}</span>
+            <span class="badge {% if a.status=='present' %}completed{% elif a.status=='late' %}on-track{% else %}at-risk{% endif %}">{{ a.status|capitalize }}</span>
+          </div>
+          {% else %}<p style="color:var(--muted);font-size:.82rem;">No attendance recorded in your classes yet.</p>{% endfor %}
+        </div>
+      </div>
+
+      <div class="res-section-title">{{ teacher_icon('open-doubts', 24) }} Doubts &amp; Answers</div>
+      {% for d in doubts %}
+      <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+        <div style="font-size:.84rem;font-weight:600;">{{ d.question }}</div>
+        <div style="font-size:.72rem;color:var(--muted);margin:3px 0 6px;">{{ d.subject }} · {{ d.asked_on[:10] }}
+          <span class="badge {% if d.status=='answered' %}completed{% else %}on-track{% endif %}" style="margin-left:6px;">{% if d.status=='answered' %}{{ teacher_icon('verified', 16) }} Answered{% else %}{{ teacher_icon('open-doubts', 16) }} Open{% endif %}</span>
+        </div>
+        {% if d.answer %}<div style="background:rgba(52,211,153,.08);border-left:3px solid var(--green);border-radius:8px;padding:8px 11px;font-size:.8rem;">{{ d.answer }}</div>
+        {% else %}
+        <form method="post" action="/teacher/ptm/answer" style="display:flex;gap:8px;">
+          <input type="hidden" name="doubt_id" value="{{ d.id }}">
+          <input class="search-box" style="flex:1;width:auto;" type="text" name="answer" placeholder="Type an answer…" required>
+          <button class="card-action" type="submit" style="cursor:pointer;">Send</button>
+        </form>
+        {% endif %}
+      </div>
+      {% else %}<p style="color:var(--muted);font-size:.84rem;padding:10px 0;">No doubts from this student yet.</p>{% endfor %}
+
+      <div class="res-section-title" style="margin-top:20px;">{{ teacher_icon('homework', 24) }} Assign Homework</div>
+      <form method="post" action="/teacher/ptm/assign-homework" enctype="multipart/form-data" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px;">
+        <input type="hidden" name="student_id" value="{{ sel.id }}">
+        <select class="search-box" name="target" style="grid-column:1/-1;width:100%;">
+          <option value="student">Just {{ sel.full_name }}</option>
+          {% for c in my_classes %}<option value="class:{{ c.id }}">Entire class: {{ c.name }}</option>{% endfor %}
+        </select>
+        <input class="search-box" style="width:100%;" name="subject" placeholder="Subject" required>
+        <input class="search-box" style="width:100%;" name="title" placeholder="Title" required>
+        <input class="search-box" style="grid-column:1/-1;width:100%;" name="description" placeholder="Description (optional)">
+        <input class="search-box" style="width:100%;" type="date" name="due_date" required>
+        <div style="grid-column:1/-1;">
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">ATTACH A WORKSHEET PDF (OPTIONAL)</label>
+          <input type="file" name="file" accept="application/pdf" style="font-size:12px;color:var(--muted);">
+        </div>
+        <button class="join-btn" type="submit" style="height:38px;">Assign Homework</button>
+      </form>
+
+      <div class="res-section-title">{{ teacher_icon('assignment-document', 24) }} Assign Project</div>
+      <form method="post" action="/teacher/ptm/assign-project" enctype="multipart/form-data" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px;">
+        <input type="hidden" name="student_id" value="{{ sel.id }}">
+        <select class="search-box" name="target" style="grid-column:1/-1;width:100%;">
+          <option value="student">Just {{ sel.full_name }}</option>
+          {% for c in my_classes %}<option value="class:{{ c.id }}">Entire class: {{ c.name }}</option>{% endfor %}
+        </select>
+        <input class="search-box" style="width:100%;" name="title" placeholder="Title" required>
+        <input class="search-box" style="width:100%;" name="subject" placeholder="Subject" required>
+        <input class="search-box" style="grid-column:1/-1;width:100%;" name="description" placeholder="Description (optional)">
+        <div style="grid-column:1/-1;">
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">ATTACH A BRIEF PDF (OPTIONAL)</label>
+          <input type="file" name="file" accept="application/pdf" style="font-size:12px;color:var(--muted);">
+        </div>
+        <button class="join-btn" type="submit" style="height:38px;grid-column:1/-1;">Assign Project</button>
+      </form>
+
+      <div class="res-section-title">{{ teacher_icon('homework-checklist', 24) }} Assign Exam</div>
+      <form method="post" action="/teacher/ptm/assign-exam" id="examAssignForm" onsubmit="return prepExamSubmit()" style="margin-bottom:10px;">
+        <input type="hidden" name="student_id" value="{{ sel.id }}">
+        <input type="hidden" name="questions_json" id="examQuestionsJson">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+          <select class="search-box" name="target" style="width:100%;">
+            <option value="student">Just {{ sel.full_name }}</option>
+            {% for c in my_classes %}<option value="class:{{ c.id }}">Entire class: {{ c.name }}</option>{% endfor %}
+          </select>
+          <input class="search-box" style="width:100%;" name="title" placeholder="Exam title" required>
+          <input class="search-box" style="width:100%;" name="subject" placeholder="Subject" required>
+        </div>
+        <input class="search-box" style="width:160px;margin-bottom:10px;" type="number" min="1" name="duration_mins" placeholder="Duration (mins)" value="20">
+        <div id="examQuestions"></div>
+        <button type="button" class="card-action" style="cursor:pointer;margin:4px 0 12px;" onclick="addExamQuestion()">+ Add Question</button>
+        <br>
+        <button class="join-btn" type="submit">Assign Exam</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- SCHEDULE -->
+  <div class="section" id="sec-schedule">
+    <div class="week-summary">
+      <div class="week-pill"><b>{{ today_schedule|length }}</b>Classes Today</div>
+      <div class="week-pill"><b>{{ week_total }}</b>This Week</div>
+    </div>
+    <div class="card" style="margin-bottom:20px;" id="dailyView">
+      <div class="card-header"><div class="card-title"><span>{{ teacher_icon('schedule', 28) }}</span> Daily View — {{ day_label }}</div>
+        <form method="get" action="/teacher/ptm" style="display:flex;gap:8px;align-items:center;">
+          <input type="hidden" name="tab" value="schedule">
+          <input class="search-box" style="width:auto;" type="date" name="day" value="{{ day }}" onchange="this.form.submit()">
+          {% if day != today %}<a class="card-action" href="/teacher/ptm?tab=schedule" style="text-decoration:none;">Today</a>{% endif %}
+        </form>
+      </div>
+      {{ day_classes(day_sessions, day, today, show_teacher=False, att_link='/teacher/attendance?att_date=', teacher_icons=True) }}
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span>{{ teacher_icon('schedule', 28) }}</span> Weekly Timetable</div>
+        <div class="tt-legend">
+          <span><i style="background:#22c55e"></i>Running now</span>
+          <span><i style="background:#eab308"></i>Upcoming</span>
+          <span><i style="background:#ef4444"></i>Completed</span>
+          <span><i style="background:#94a3b8"></i>No class</span>
+        </div>
+      </div>
+      <div class="week-grid">
+        {% for d in week_days %}
+        <div class="day-col {% if d==today_name %}today{% endif %}">
+          <div class="day-col-header">{{ d }}<b>{{ 'TODAY' if d==today_name else '' }}</b></div>
+          {% for r in week_grid[d] %}
+          <div class="class-chip tt-slot" data-day="{{ r.day }}" data-start="{{ r.slot }}" data-end="{{ r.period_end }}"
+               data-toast="{{ (r.subject ~ ' · ' ~ (r.slot or '') ~ '–' ~ (r.period_end or '') ~ ((' · ' ~ ('' if (r.room|lower).startswith('room') else 'Room ') ~ r.room) if r.room else ''))|e }}"
+               onclick="showToast(this.dataset.toast)">
+            <div class="ct">{{ r.slot }}–{{ r.period_end }}</div><div>{{ r.class_name or r.subject }}</div>
+            <div class="cs">{{ teacher_icon('teacher', 18) }} {{ r.who }} · {{ r.duration }}{% if r.room %} · {% if not (r.room|lower|trim).startswith('room') %}Room {% endif %}{{ r.room }}{% endif %}{% if r.is_online %} · Online{% if r.meeting_link %} · <a class="tt-join" href="{{ r.meeting_link }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:var(--purple);">Join</a>{% endif %}{% endif %}</div>
+            <span class="st-label"></span>
+          </div>
+          {% else %}<div class="class-chip st-none" title="No class scheduled">{{ teacher_icon('schedule', 18) }} No class scheduled</div>{% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header"><div class="card-title"><span>{{ teacher_icon('students-group', 28) }}</span> My Classes &amp; Students</div></div>
+      {% for c in my_classes %}
+      <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+        <div style="font-weight:600;font-size:.88rem;">{{ c.name }} <span style="color:var(--muted);font-weight:400;font-size:.76rem;">· {{ c.subject }} · {{ c.students|length }} student(s)</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+          {% for s in c.students %}<span class="badge on-track">{{ s.full_name }}</span>{% else %}<span style="font-size:.76rem;color:var(--muted);">No students enrolled yet.</span>{% endfor %}
+        </div>
+      </div>
+      {% else %}<p style="color:var(--muted);font-size:.84rem;text-align:center;padding:14px;">You're not assigned to any course yet — ask Admin to assign you on the Timetable page.</p>{% endfor %}
+    </div>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div class="section" id="sec-analytics">
+    <div class="analytics-row">
+      <div class="mini-stat"><div class="mini-stat-info"><div class="val">{{ hours.taught_hours }}h</div><div class="key">Teaching Hours · {{ hours.sessions }} session(s) taught<br>{{ hours.weekly_hours }}h/week scheduled ({{ hours.weekly_slots }} slot(s))</div></div><div class="mini-stat-icon">{{ teacher_icon('schedule', 32) }}</div></div>
+      <div class="mini-stat"><div class="mini-stat-info"><div class="val">₹{{ '{:,.0f}'.format(revenue.paid) }}</div><div class="key">Revenue collected ({{ revenue.paid_count }} Parent Bill(s))<br>₹{{ '{:,.0f}'.format(revenue.pending) }} pending</div></div><div class="mini-stat-icon">{{ teacher_icon('achievement', 32) }}</div></div>
+      <div class="mini-stat"><div class="mini-stat-info"><div class="val">{{ student_att.pct ~ '%' if student_att.pct is not none else '—' }}</div><div class="key">Student Attendance<br>{{ student_att.present }} present · {{ student_att.absent }} absent · {{ student_att.late }} late</div></div><div class="mini-stat-icon">{{ teacher_icon('attendance', 32) }}</div></div>
+      <div class="mini-stat"><div class="mini-stat-info"><div class="val">{{ feedback_avg if feedback_list else '—' }}</div><div class="key">Student Rating ({{ feedback_list|length }})<br>Your attendance: {{ my_att_summary.present }}/{{ my_att_summary.present + my_att_summary.absent + my_att_summary.late }} present</div></div><div class="mini-stat-icon">{{ teacher_icon('scorecard', 32) }}</div></div>
+    </div>
+    <p style="color:var(--muted);font-size:12px;margin:-8px 0 16px;">Teaching hours count each class session you marked attendance for, timed by its timetable slot. Revenue is the Parent Bills for students in your classes.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+      <div class="card"><div class="card-header"><div class="card-title"><span>{{ teacher_icon('analytics', 28) }}</span> Monthly Homework Trend</div></div><div class="chart-wrap" id="monthlyChart"></div></div>
+      <div class="card">      <div class="card-header"><div class="card-title"><span>{{ teacher_icon('analytics', 28) }}</span> Subject Distribution</div></div><div id="subjectBars" style="display:flex;flex-direction:column;gap:12px;margin-top:8px"></div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span>{{ teacher_icon('open-doubts', 28) }}</span> Student Feedback</div><div class="card-action" style="cursor:default;">{{ feedback_avg if feedback_list else '—' }} {{ teacher_icon('scorecard', 18) }} avg ({{ feedback_list|length }})</div></div>
+        {% for f in feedback_list %}
+        <div style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);">
+          <div style="display:flex;justify-content:space-between;">
+            <span style="font-weight:600;font-size:13px;">{{ f.full_name }}</span>
+            <span style="color:#fbbf24;font-size:12px;">{% for _ in range(f.rating) %}{{ teacher_icon('achievement', 16) }}{% endfor %}</span>
+          </div>
+          {% if f.comment %}<div style="font-size:12px;color:var(--muted);margin-top:3px;">{{ f.comment }}</div>{% endif %}
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">{{ f.submitted_on[:10] }}</div>
+        </div>
+        {% else %}<p style="color:var(--muted);font-size:12px;text-align:center;padding:16px;">No feedback from students yet.</p>{% endfor %}
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span>{{ teacher_icon('attendance', 28) }}</span> Your Attendance (marked by Admin)</div>
+          <div class="card-action" style="cursor:default;">{{ my_att_summary.present }} present · {{ my_att_summary.absent }} absent · {{ my_att_summary.late }} late</div>
+        </div>
+        {% for r in my_attendance %}
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);">
+          <span style="font-size:12px;color:var(--muted);width:88px;">{{ r.att_date }}</span>
+          <span class="badge {% if r.status=='present' %}completed{% elif r.status=='late' %}on-track{% else %}at-risk{% endif %}">{{ r.status }}</span>
+          {% if r.notes %}<span style="font-size:12px;color:var(--muted);flex:1;">{{ r.notes }}</span>{% endif %}
+        </div>
+        {% else %}<p style="color:var(--muted);font-size:12px;text-align:center;padding:16px;">Your Admin hasn't recorded attendance for you yet.</p>{% endfor %}
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><div class="card-title"><span>{{ teacher_icon('pdf-document', 28) }}</span> Payslips</div>
+        <div class="card-action" style="cursor:default;">{{ my_payslips|length }} on file</div>
+      </div>
+      {% for pay in my_payslips %}
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);">
+        <a href="/{{ pay.file_path }}" target="_blank" style="flex:1;color:inherit;text-decoration:none;font-size:13px;font-weight:600;">{{ teacher_icon('pdf-document', 20) }} {{ pay.title }}</a>
+        <span style="font-size:12px;color:var(--muted);">{{ pay.uploaded_on[:10] }}</span>
+        <a href="/{{ pay.file_path }}" target="_blank" class="join-btn" style="text-decoration:none;">Download</a>
+      </div>
+      {% else %}<p style="color:var(--muted);font-size:12px;text-align:center;padding:16px;">Your Admin hasn't uploaded any payslips yet.</p>{% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span>{{ teacher_icon('students-group', 28) }}</span> Classes Taken — Per Student</div></div>
+      <table class="students-table"><thead><tr><th>Student</th><th>Classes Taken</th><th>Present</th><th>Absent</th><th>Late</th><th>Attendance</th></tr></thead>
+      <tbody>
+        {% for c in classes_per_student %}
+        <tr><td>{{ c.full_name or 'Unnamed #' ~ c.id }}</td><td>{{ c.sessions_taken }}</td><td>{{ c.present_count or 0 }}</td><td>{{ c.absent_count or 0 }}</td><td>{{ c.late_count or 0 }}</td>
+          <td>{% if c.att_pct is not none %}<span class="badge {% if c.att_pct >= 75 %}completed{% elif c.att_pct >= 50 %}on-track{% else %}at-risk{% endif %}">{{ c.att_pct }}%</span>{% else %}—{% endif %}</td></tr>
+        {% else %}<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">You aren't assigned to any classes yet.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- RESOURCES -->
+  <div class="section" id="sec-resources">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><div class="card-title"><span>{{ teacher_icon('resources', 28) }}</span> Upload a Resource</div></div>
+      <form method="post" action="/teacher/resources" enctype="multipart/form-data" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;">
+        <div>
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">SUBJECT</label>
+          <input class="search-box" style="width:100%;" name="subject" placeholder="e.g. Python Programming" required>
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">TITLE</label>
+          <input class="search-box" style="width:100%;" name="title" placeholder="Resource title" required>
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">TYPE</label>
+          <select class="search-box" style="width:100%;" name="rtype" data-creatable="type">
+            <option>PDF</option><option>Note</option><option>Video</option><option>Quiz</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">FILE</label>
+          <input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.mp4,.txt" style="font-size:12px;color:var(--muted);">
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">OR A LINK</label>
+          <input class="search-box" style="width:100%;" type="url" name="url" placeholder="https://… (video, website)">
+        </div>
+        <button class="join-btn" type="submit" style="height:38px;">Upload</button>
+      </form>
+      <p style="font-size:11px;color:var(--muted);margin-top:8px;">Attach a file or paste a link. Files: PDF, Word, PowerPoint, PNG/JPG, MP4, TXT. Empty files are refused, and you can delete anything you uploaded.</p>
+    </div>
+    <div class="chip-row" id="resCategoryChips"></div>
+    <div class="res-section-title">{{ teacher_icon('pdf-document', 24) }} Documents</div>
+    <div class="res-grid" id="resDocGrid"></div>
+    <div class="res-section-title">{{ teacher_icon('learning-video', 24) }} Media &amp; Quizzes</div>
+    <div class="res-grid" id="resMediaGrid"></div>
+  </div>
+
+  <!-- SCORECARD -->
+  <div class="section" id="sec-scorecard">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span>{{ teacher_icon('trophy', 28) }}</span> XP Leaderboard — Your Students</div></div>
+      <div class="podium" id="podium"></div>
+    </div>
+    <div class="stats-grid" style="margin-top:20px">
+      <div class="stat-card"><div class="stat-icon">{{ teacher_icon('students-group', 42) }}</div><div class="stat-value">{{ total_students }}</div><div class="stat-label">Active Students</div></div>
+      <div class="stat-card"><div class="stat-icon">{{ teacher_icon('homework', 42) }}</div><div class="stat-value">{{ total_homework }}</div><div class="stat-label">Homework Assigned</div></div>
+      <div class="stat-card"><div class="stat-icon">{{ teacher_icon('open-doubts', 42) }}</div><div class="stat-value">{{ open_doubts }}</div><div class="stat-label">Open Doubts</div></div>
+      <div class="stat-card"><div class="stat-icon">{{ teacher_icon('scorecard', 42) }}</div><div class="stat-value">{{ feedback_avg if feedback_list else '—' }}</div><div class="stat-label">Mentor Rating</div><div class="stat-note">{{ feedback_list|length }} student review(s)</div></div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-header"><div class="card-title"><span>{{ teacher_icon('achievement', 28) }}</span> Full Leaderboard</div></div>
+      <table class="rank-table" id="rankTable"></table>
+    </div>
+  </div>
+</main>
+
+<div class="modal-overlay" id="classModal" onclick="if(event.target===this)closeClassModal()">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeClassModal()">{{ teacher_icon('absent', 20) }}</button>
+    <div class="modal-title" id="cmTitle">Class</div>
+    <div class="modal-row"><span class="k">Room</span><span id="cmRoom"></span></div>
+    <div class="modal-row"><span class="k">Day &amp; Time</span><span id="cmTime"></span></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script nonce="{{ csp_nonce() }}">
+const students = {{ students_detail|tojson }};
+const topStudents = {{ top_students|tojson }};
+const leaderboard = {{ leaderboard|tojson }};
+const weeklyLoad = {{ weekly_load|tojson }};
+const monthlyLoad = {{ monthly_load|tojson }};
+const subjectDist = {{ subject_dist|tojson }};
+const resSubjects = {{ res_subjects|tojson }};
+
+function statusBadge(s){
+  const label = s.status==='completed' ? 'Completed' : s.status==='at-risk' ? 'At Risk' : 'On Track';
+  const icon = s.status==='completed' ? 'verified-shield.png' : s.status==='at-risk' ? 'absent.png' : 'progress-target.png';
+  return `<span class="badge ${s.status}">${teacherAsset(icon,16)} ${label}</span>`;
+}
+function teacherAsset(file,size){
+  const map = {'verified-shield.png':'verified','absent.png':'x-circle','progress-target.png':'target'};
+  const name = map[file] || file.replace(/\.png$/,'');
+  return window.tvIcon ? tvIcon(name, Math.min(size, 16)) : '';
+}
+function escH(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function safeUrl(u){ u = String(u || ''); return /^(https?:\/\/|\/(?!\/))/i.test(u) ? escH(u) : '#'; }
+function renderStudentRow(s, full){
+  const xpCol = full ? `${s.xp} XP · Lv ${s.level}` : `${s.xp} XP`;
+  return `<tr onclick="location.href='/teacher/ptm?student_id=${s.id}'">
+    <td><div class="student-name"><div class="s-avatar" style="background:linear-gradient(135deg,${escH(s.colors[0])},${escH(s.colors[1])})">${escH(s.initials)}</div>${escH(s.name)}</div></td>
+    <td style="color:var(--muted);font-size:12px">${escH(s.grade)}</td>
+    <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar-wrap"><div class="progress-fill" style="width:${s.pct}%"></div></div><span style="font-size:12px;color:var(--muted)">${s.pct}%</span></div></td>
+    <td style="font-size:13px;color:var(--muted)">${xpCol}</td>
+    <td>${statusBadge(s)}</td>
+  </tr>`;
+}
+function renderBarChart(id, labels, series1, series2){
+  const c = document.getElementById(id);
+  const mx = Math.max(1, ...series1, ...series2);
+  c.innerHTML = labels.map((d,i)=>`<div class="bar-group"><div class="bar sessions" style="height:${(series1[i]/mx)*120}px"></div><div class="bar completed" style="height:${(series2[i]/mx)*120}px;margin-top:2px"></div><span class="bar-label">${escH(d)}</span></div>`).join('');
+}
+function filterStudents(q){
+  // The search box lives in the shared topbar (visible on every tab) but only
+  // the Students tab has somewhere to show results — jump there so typing
+  // actually shows something, instead of silently filtering a hidden section.
+  if (!document.getElementById('sec-students').classList.contains('visible')) {
+    switchSection('students', document.querySelector('.nav-item[data-section="students"]'));
+  }
+  const l = q.toLowerCase();
+  const rows = students.filter(s => s.name.toLowerCase().includes(l) || s.grade.toLowerCase().includes(l));
+  document.getElementById('allStudentBody').innerHTML = rows.map(s=>renderStudentRow(s,true)).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">No matching students.</td></tr>';
+}
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>{t.classList.remove('show')},2500); }
+
+function toggleNotif(){ document.getElementById('notifPanel').classList.toggle('open'); }
+document.addEventListener('click', e => {
+  const p = document.getElementById('notifPanel');
+  if (p && !e.target.closest('.notif-btn') && !e.target.closest('#notifPanel')) p.classList.remove('open');
+});
+(async function loadNotices(){
+  try{
+    const res = await fetch('/api/notices');
+    const data = await res.json();
+    const list = document.getElementById('notifList');
+    const count = document.getElementById('notifCount');
+    const dot = document.getElementById('notifDot');
+    const colors = ['#f87171','#8B5CF6','#34d399','#22d3ee'];
+    const esc = s => (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    if (!data.notices || !data.notices.length){
+      list.innerHTML = '<div class="notif-item">No notifications yet.</div>';
+      if (count) count.textContent = '';
+      return;
+    }
+    if (dot) dot.style.display = 'block';
+    if (count) count.textContent = data.notices.length + ' recent';
+    list.innerHTML = data.notices.map((n,i) =>
+      `<div class="notif-item" style="--clr:${colors[i % colors.length]}">
+         <div style="font-weight:700;">${esc(n.title)}</div>
+         ${n.body ? `<div style="margin-top:2px;color:var(--muted);">${esc(n.body)}</div>` : ''}
+         ${n.posted_on ? `<div style="margin-top:3px;font-size:10px;color:var(--muted);">${esc(n.posted_on)}</div>` : ''}
+       </div>`
+    ).join('');
+  }catch(e){ /* keep default panel state on failure */ }
+})();
+function closeClassModal(){ document.getElementById('classModal').classList.remove('open'); }
+
+function renderScorecard(){
+  if (!leaderboard.length){ document.getElementById('podium').innerHTML='<p style="color:var(--muted);">No students yet.</p>'; return; }
+  const top3 = leaderboard.slice(0,3);
+  const order = top3.length===3 ? [top3[1],top3[0],top3[2]] : top3;
+  document.getElementById('podium').innerHTML = order.map(p=>{
+    const crown = p.rank===1 ? `<span class="crown">${teacherAsset('trophy.png',20)}</span>` : '';
+    return `<div class="podium-spot rank-${p.rank}">${crown}<div class="podium-avatar" style="background:linear-gradient(135deg,${escH(p.colors[0])},${escH(p.colors[1])})">${escH(p.initials)}</div><div class="podium-name">${escH(p.name)}</div><div class="podium-stars">${teacherAsset('scorecard-medal.png',16)} ${p.xp} XP</div><div class="podium-bar">${p.rank}</div></div>`;
+  }).join('');
+  document.getElementById('rankTable').innerHTML = leaderboard.map(p=>`<tr><td class="rank-num">#${p.rank}</td><td>${escH(p.name)}</td><td style="color:var(--muted)">${p.xp} XP · Lv ${p.level}</td></tr>`).join('');
+}
+
+let activeSubject = 'All';
+function initResources(){
+  const chips = ['All', ...resSubjects];
+  document.getElementById('resCategoryChips').innerHTML = chips.map(c=>`<div class="chip ${c===activeSubject?'active':''}" data-subject="${escH(c)}">${escH(c)}</div>`).join('');
+  document.querySelectorAll('#resCategoryChips .chip').forEach(el => { el.onclick = () => setSubject(el.dataset.subject); });
+  renderResources();
+}
+function setSubject(c){
+  activeSubject = c;
+  document.querySelectorAll('#resCategoryChips .chip').forEach(el=>el.classList.toggle('active', el.textContent===c));
+  renderResources();
+}
+function renderResources(){
+  const docs = window.RES_DOCS.filter(r => activeSubject==='All' || r.subject===activeSubject);
+  const media = window.RES_MEDIA.filter(r => activeSubject==='All' || r.subject===activeSubject);
+  document.getElementById('resDocGrid').innerHTML = docs.length ? docs.map(r=>{
+    const file = r.rtype==='PDF' || /\.pdf(?:$|[?#])/i.test(r.url) ? 'pdf-document.png' : 'assignment-document.png';
+    return resCard(r, file);
+  }).join('') : '<div class="empty-day">No documents match this filter</div>';
+  document.getElementById('resMediaGrid').innerHTML = media.length ? media.map(r=>{
+    const file = r.rtype==='Quiz' ? 'homework-checklist.png' : 'learning-video.png';
+    return resCard(r, file);
+  }).join('') : '<div class="empty-day">No media matches this filter</div>';
+}
+// One resource: opens in a new tab; the teacher who uploaded it can also delete it.
+function resCard(r, file){
+  const mine = r.uploaded_by && r.uploaded_by === window.ME_NAME;
+  const del = mine ? `<form method="post" action="/teacher/resources/${r.id}/delete" class="res-del" onsubmit="return confirm('Delete “${escH(r.title).replace(/'/g, '&#39;')}” for everyone?')"><button type="submit" title="Delete" aria-label="Delete ${escH(r.title)}">${window.tvIcon ? tvIcon('trash-2', 15) : '×'}</button></form>` : '';
+  return `<div class="res-item"><a class="res-card" href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer"><div class="res-icon">${teacherAsset(file,28)}</div><span class="res-title">${escH(r.title)}</span><small class="res-sub">${escH(r.subject || '')}${r.uploaded_by ? ' · ' + escH(r.uploaded_by) : ''}</small></a>${del}</div>`;
+}
+
+function addExamQuestion(){
+  const wrap = document.getElementById('examQuestions');
+  if (!wrap) return;
+  const div = document.createElement('div');
+  div.className = 'exam-q-block';
+  div.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;';
+  div.innerHTML = `
+    <input class="search-box" style="width:100%;margin-bottom:6px;" placeholder="Question text" data-role="q">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+      <input class="search-box" placeholder="Option A" data-role="opt">
+      <input class="search-box" placeholder="Option B" data-role="opt">
+      <input class="search-box" placeholder="Option C" data-role="opt">
+      <input class="search-box" placeholder="Option D" data-role="opt">
+    </div>
+    <select class="search-box" data-role="ans">
+      <option value="0">Correct answer: A</option>
+      <option value="1">Correct answer: B</option>
+      <option value="2">Correct answer: C</option>
+      <option value="3">Correct answer: D</option>
+    </select>
+    <button type="button" class="card-action" style="cursor:pointer;margin-left:10px;" onclick="this.closest('.exam-q-block').remove()">Remove</button>`;
+  wrap.appendChild(div);
+}
+
+function prepExamSubmit(){
+  const blocks = document.querySelectorAll('#examQuestions .exam-q-block');
+  const qs = [];
+  blocks.forEach(b=>{
+    const qText = b.querySelector('[data-role="q"]').value.trim();
+    const opts = Array.from(b.querySelectorAll('[data-role="opt"]')).map(i=>i.value.trim());
+    const ans = parseInt(b.querySelector('[data-role="ans"]').value, 10);
+    if (qText && opts.every(o=>o)) qs.push({q:qText, options:opts, ans:ans});
+  });
+  if (!qs.length){ alert('Add at least one complete question (text + all 4 options) before assigning.'); return false; }
+  document.getElementById('examQuestionsJson').value = JSON.stringify(qs);
+  return true;
+}
+
+function switchSection(id, el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('visible'));
+  document.getElementById('sec-'+id).classList.add('visible');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el = el || document.querySelector('.nav-item[data-key="' + id + '"]');
+  if (el) el.classList.add('active');
+  const t = document.getElementById('pageTitle'); if (t) t.textContent = {overview:'Overview',students:'Students',schedule:'Schedule',analytics:'Analytics',resources:'Resources',scorecard:'Scorecard'}[id];
+}
+
+function updateThemeIcon(){}
+const themeBtn = document.getElementById('themeToggle');
+if (themeBtn) {
+  themeBtn.addEventListener('click', function(){
+    try {
+      const current = document.documentElement.dataset.theme || 'dark';
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      document.body.setAttribute('data-theme', next);
+      localStorage.setItem('tarvyx_theme', next);
+    } catch(e){}
+  });
+}
+
+// Weekly timetable colours (green running / yellow upcoming / red completed) and
+// the Join lock come from the shared /static/js/tt-status.js, loaded below.
+
+function init(){
+  const emptyRow = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">No students are enrolled in your classes yet — ask Admin to assign students to your class.</td></tr>';
+  document.getElementById('topStudentBody').innerHTML = topStudents.map(s=>renderStudentRow(s,false)).join('') || emptyRow;
+  document.getElementById('allStudentBody').innerHTML = students.map(s=>renderStudentRow(s,true)).join('') || emptyRow;
+  renderBarChart('weeklyChart', weeklyLoad.labels, weeklyLoad.assigned, weeklyLoad.done);
+  if (monthlyLoad.labels.length) renderBarChart('monthlyChart', monthlyLoad.labels, monthlyLoad.assigned, monthlyLoad.done);
+  else document.getElementById('monthlyChart').innerHTML = '<p style="color:var(--muted);font-size:12px;">Not enough homework history yet.</p>';
+  document.getElementById('subjectBars').innerHTML = subjectDist.length ? subjectDist.map(s=>`<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">${escH(s.label)}</span><span style="font-weight:600">${s.pct}%</span></div><div style="height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden"><div style="height:100%;width:${s.pct}%;background:#7C3AED;border-radius:3px"></div></div></div>`).join('') : '<p style="color:var(--muted);font-size:12px;">No homework assigned yet.</p>';
+  renderScorecard();
+  initResources();
+  {% if sel %}
+  switchSection('students', document.querySelector('.nav-item[data-section="students"]'));
+  setTimeout(()=>{ const el=document.getElementById('studentDetail'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 50);
+  addExamQuestion();
+  {% endif %}
+  const params = new URLSearchParams(window.location.search);
+  const tab = params.get('tab');
+  if (tab && document.getElementById('sec-' + tab)) {
+    switchSection(tab, document.querySelector('.nav-item[data-section="' + tab + '"]'));
+  }
+  if (params.get('msg') === 'deleted') showToast('Resource deleted');
+  const UPLOAD_ERRORS = {notyours: 'You can only delete resources you uploaded.', filetype: 'That file type is not allowed', emptyfile: 'That file is empty (0 KB). Please choose the real file.',
+    nofile: 'Choose a file or paste a link (https://...) before uploading.'};
+  if (UPLOAD_ERRORS[params.get('error')]) {
+    showToast(UPLOAD_ERRORS[params.get('error')]);
+  }
+}
+window.ME_NAME = {{ teacher.full_name|tojson }};
+window.RES_DOCS = {{ res_docs|tojson }};
+window.RES_MEDIA = {{ res_media|tojson }};
+init();
+</script>
+<script src="/static/js/flex-select.js"></script>
+<script src="/static/js/tt-status.js?v=5"></script>
+<script src="/static/js/shell.js?v={{ asset_v }}"></script>
+</body>
+</html>

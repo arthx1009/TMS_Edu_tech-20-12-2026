@@ -1,0 +1,55 @@
+{# Multi-day schedule picker. Submits:
+     days=Mon&days=Tue…  and  start_Mon / end_Mon, start_Tue / end_Tue …
+   Each ticked day keeps its own timing, so different days can have different hours.
+   Parsed server-side by parse_day_times() in main.py. #}
+{% macro day_times(days, prefix='dt', required=True, preset={}) -%}
+{# preset: {day: {'start_time':…, 'end_time':…}} to pre-tick and pre-fill existing timings #}
+<div class="dt-picker" id="{{ prefix }}">
+  <div style="display:flex;gap:6px;align-items:end;flex-wrap:wrap;margin-bottom:8px;">
+    <div><label style="font-size:.66rem;color:var(--gray3);display:block;">Same time for all ticked days</label>
+      <input class="inp dt-all-start" type="time" style="width:auto;padding:5px 8px;"></div>
+    <div><input class="inp dt-all-end" type="time" style="width:auto;padding:5px 8px;"></div>
+    <button type="button" class="btn btn-ghost btn-xs dt-apply">Copy to ticked days</button>
+  </div>
+  {% for d in days %}{% set p = preset.get(d) %}
+  <div class="dt-row" style="display:grid;grid-template-columns:70px 1fr 1fr;gap:6px;align-items:center;margin-bottom:4px;">
+    <label style="font-size:.8rem;color:var(--white);display:flex;align-items:center;gap:5px;cursor:pointer;margin:0;">
+      <input type="checkbox" name="days" value="{{ d }}" class="dt-day" {% if p %}checked{% endif %}> {{ d }}</label>
+    <input class="inp dt-start" type="time" name="start_{{ d }}" {% if p %}value="{{ p.start_time }}" required{% else %}disabled{% endif %} style="padding:5px 8px;" aria-label="{{ d }} start time">
+    <input class="inp dt-end" type="time" name="end_{{ d }}" {% if p %}value="{{ p.end_time }}" required{% else %}disabled{% endif %} style="padding:5px 8px;" aria-label="{{ d }} end time">
+  </div>
+  {% endfor %}
+  <div class="dt-msg" style="font-size:.7rem;color:var(--gray3);margin-top:4px;">Tick each day the class runs (e.g. Mon, Tue, Wed) and set its start and end time.</div>
+</div>
+<script nonce="{{ csp_nonce() }}">
+(function(){
+  const box = document.getElementById({{ prefix|tojson }});
+  if (!box) return;
+  const form = box.closest('form');
+  box.querySelectorAll('.dt-row').forEach(row => {
+    const chk = row.querySelector('.dt-day'), st = row.querySelector('.dt-start'), en = row.querySelector('.dt-end');
+    chk.addEventListener('change', () => {
+      st.disabled = en.disabled = !chk.checked; st.required = en.required = chk.checked;
+      if (chk.checked && !st.value) { st.value = box.querySelector('.dt-all-start').value; en.value = box.querySelector('.dt-all-end').value; }
+    });
+  });
+  box.querySelector('.dt-apply').addEventListener('click', () => {
+    const s = box.querySelector('.dt-all-start').value, e = box.querySelector('.dt-all-end').value;
+    box.querySelectorAll('.dt-row').forEach(row => {
+      if (row.querySelector('.dt-day').checked) { if (s) row.querySelector('.dt-start').value = s; if (e) row.querySelector('.dt-end').value = e; }
+    });
+  });
+  if (form) form.addEventListener('submit', ev => {
+    const ticked = [...box.querySelectorAll('.dt-day:checked')];
+    const msg = box.querySelector('.dt-msg');
+    {% if required %}
+    if (!ticked.length) { ev.preventDefault(); msg.style.color = 'var(--coral)'; msg.textContent = 'Tick at least one day.'; return; }
+    {% endif %}
+    for (const c of ticked) {
+      const row = c.closest('.dt-row'), s = row.querySelector('.dt-start').value, e = row.querySelector('.dt-end').value;
+      if (!s || !e || e <= s) { ev.preventDefault(); msg.style.color = 'var(--coral)'; msg.textContent = `${c.value}: the end time must be after the start time.`; return; }
+    }
+  });
+})();
+</script>
+{%- endmacro %}

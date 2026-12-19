@@ -1,0 +1,123 @@
+{% from "_account_menu.html" import account_menu %}
+<!DOCTYPE html>
+{% from "_teacher_icons.html" import teacher_icon %}
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<link rel="stylesheet" href="/static/css/tokens.css?v={{ asset_v }}">
+<title>Help Desk · Teacher Portal · TarvyX</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #060816; --bg2: #0b1024; --card: rgba(255,255,255,0.08);
+    --border: rgba(255,255,255,0.12); --p1: #8B5CF6; --p2: #2563eb; --p3: #22d3ee;
+    --text: #f8fafc; --muted: #94a3b8;
+    --green: #34d399; --orange: #f59e0b; --red: #f87171; --shadow: 0 24px 60px rgba(5,8,24,0.45);
+  }
+  body { font-family: 'Inter', sans-serif; background: radial-gradient(circle at top left, rgba(139,92,246,0.16), transparent 30%), linear-gradient(135deg, #060816 0%, #080b1e 42%, #120f2b 100%); color: var(--text); min-height: 100vh; display: flex; }
+  body[data-theme='light'] {
+    --bg: #f8fafc; --bg2: #eef2ff; --card: rgba(255,255,255,0.92); --border: rgba(148,163,184,0.22);
+    --text: #071024; --muted: #475569; --shadow: 0 24px 60px rgba(148,163,184,0.14);
+    background: radial-gradient(circle at top left, rgba(139,92,246,0.08), transparent 40%), linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #dbeafe 100%);
+  }
+  body[data-theme='light'] .sidebar { background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(247,250,255,0.98)); border-color: rgba(148,163,184,0.18); }
+  body[data-theme='light'] .topbar, body[data-theme='light'] .card { background: rgba(255,255,255,0.92); border-color: rgba(148,163,184,0.18); }
+  .sidebar { width: 240px; min-height: 100vh; background: linear-gradient(180deg, rgba(9,12,30,0.97), rgba(7,10,25,0.97)); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 24px 16px; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; backdrop-filter: blur(20px); }
+  .logo { font-family:var(--font-head); font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--p1), var(--p3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 3px; margin-bottom: 8px; }
+  .logo-sub { font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 32px; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; cursor: pointer; font-size: 14px; color: var(--muted); margin-bottom: 2px; text-decoration: none; }
+  .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .nav-item.active { background: linear-gradient(135deg, rgba(139,92,246,0.24), rgba(34,211,238,0.16)); color: #C084FC; border-left: 2px solid var(--p1); }
+  .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+  .sidebar-footer { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border); }
+  .mentor-card { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04)); border: 1px solid var(--border); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--p1), var(--p2)); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; font-family:var(--font-head); flex-shrink: 0; }
+  .mentor-info .name { font-size: 13px; font-weight: 600; }
+  .mentor-info .role { font-size: 11px; color: var(--muted); }
+  .main { margin-left: 240px; flex: 1; padding: 28px 32px; max-width: calc(100vw - 240px); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; padding: 16px 18px; background: rgba(255,255,255,0.035); border: 1px solid var(--border); border-radius: 16px; backdrop-filter: blur(14px); box-shadow: var(--shadow); }
+  .page-title { font-family:var(--font-head); font-size: 20px; font-weight: 600; background: linear-gradient(135deg, #C084FC, var(--p3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .card { background: linear-gradient(145deg, rgba(255,255,255,0.09), rgba(255,255,255,0.04)); border: 1px solid var(--border); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); backdrop-filter: blur(16px); margin-bottom: 20px; }
+  .card-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .search-box, .inp { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; color: var(--text); font-size: 13px; width: 100%; font-family: inherit; }
+  .search-box option { background: #0b1024; color: var(--text); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  .btn { background: linear-gradient(135deg,var(--p1),var(--p2)); color: #fff; border: none; border-radius: 12px; padding: 10px 20px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 8px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  tr.row:hover { background: rgba(255,255,255,.04); cursor: pointer; }
+  .tag { display: inline-flex; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .tag-coral { background: rgba(248,113,113,.16); color: #fca5a5; }
+  .tag-blue { background: rgba(59,130,246,.16); color: #93c5fd; }
+  .tag-yellow { background: rgba(245,158,11,.16); color: #fcd34d; }
+  .tag-green { background: rgba(34,197,94,.16); color: #86efac; }
+  .tag-gray { background: rgba(148,163,184,.16); color: #cbd5e1; }
+  .hd-form { display: none; }
+  .hd-form.open { display: block; }
+</style>
+<link rel="stylesheet" href="/static/css/theme.css?v={{ asset_v }}">
+</head>
+<body class="tp">
+{% set tp_active = "helpdesk" %}{% include "_teacher_sidebar.html" %}
+<main class="main">
+  <div class="topbar">
+    <button class="icon-btn mob-btn" type="button" data-nav-open aria-label="Open menu">{{ icon('menu', 20) }}</button>
+    <div class="page-title">{{ teacher_icon('helpdesk', 28) }} Help Desk</div>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch light or dark mode" title="Light / dark mode">{{ icon('moon', 18, 'theme-ic-moon') }}{{ icon('sun', 18, 'theme-ic-sun') }}</button>
+    {{ account_menu('acct-top', teacher.full_name, (teacher.subject or 'General') ~ ' Teacher', teacher.email, [('/teacher/profile', 'My profile', 'user-round'), ('/teacher/studio/settings', 'Preferences', 'settings'), ('/teacher/ptm?tab=analytics', 'Payslips & my attendance', 'bill-wallet'), ('/teacher/helpdesk', 'Help Desk', 'helpdesk')], '/teacher/logout', 'top') }}
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>Need assistance?</span>
+      <button class="btn btn-sm" type="button" onclick="document.getElementById('hdForm').classList.toggle('open')">+ Create Ticket</button>
+    </div>
+    <p style="color:var(--muted);font-size:13px;">Submit your query and our support team will get back to you.</p>
+  </div>
+
+  <div class="card hd-form" id="hdForm">
+    <div class="card-title">{{ teacher_icon('support-ticket', 24) }} New Support Ticket</div>
+    <form method="post" action="/teacher/helpdesk/create" enctype="multipart/form-data">
+      <div class="field"><label>Subject</label><input class="inp" name="subject" required></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="field"><label>Category</label><select class="search-box" name="category" data-creatable="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Priority</label><select class="search-box" name="priority">{% for p in priorities %}<option>{{ p }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="field"><label>Description</label><textarea class="inp" name="description" rows="4" required></textarea></div>
+      <div class="field"><label>Attachment (optional)</label><input class="inp" type="file" name="file"></div>
+      <button class="btn" type="submit">{{ teacher_icon('notification-email', 20) }} Submit Ticket</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-title">{{ teacher_icon('support-ticket', 24) }} My Tickets</div>
+    <div style="overflow-x:auto;">
+    <table>
+      <thead><tr><th>Ticket ID</th><th>Subject</th><th>Category</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead>
+      <tbody>
+        {% for t in tickets %}
+        <tr class="row" onclick="location.href='/teacher/helpdesk/{{ t.id }}'">
+          <td style="font-weight:700;color:#C084FC;">{{ t.ticket_no }}{% if t.user_unread %}<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f87171;margin-left:6px;"></span>{% endif %}</td>
+          <td>{{ t.subject }}</td>
+          <td>{{ t.category }}</td>
+          <td><span class="tag {{ {'Low':'tag-green','Medium':'tag-yellow','High':'tag-coral'}.get(t.priority,'tag-gray') }}">{{ t.priority }}</span></td>
+          <td><span class="tag {{ {'Open':'tag-coral','In Progress':'tag-blue','Waiting for User':'tag-yellow','Resolved':'tag-green','Closed':'tag-gray'}.get(t.status,'tag-gray') }}">{{ t.status }}</span></td>
+          <td style="color:var(--muted);">{{ t.updated_at[:16] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;padding:26px;color:var(--muted);">No tickets yet — create one above if you ever need help!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</main>
+<script nonce="{{ csp_nonce() }}">
+(function(){ try{ document.body.setAttribute('data-theme', document.documentElement.dataset.theme || 'light'); }catch(e){} })();
+</script>
+<script src="/static/js/flex-select.js"></script>
+<script src="/static/js/shell.js?v={{ asset_v }}"></script>
+</body>
+</html>

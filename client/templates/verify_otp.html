@@ -1,0 +1,30 @@
+{% extends "_auth_layout.html" %}
+{% block page_title %}Verify sign in{% endblock %}
+{% block card %}
+<span class="auth-eyebrow">{{ icon('shield', 14) }} Two-step verification</span>
+<h1>Check your email</h1>
+<p class="auth-sub">We sent a 6-digit code to <strong>{{ masked_email }}</strong>. Enter it to finish signing in to your {{ role_label }} account. The code expires in {{ valid_minutes }} minutes.</p>
+
+{% if error %}<div class="auth-alert err" role="alert">{{ icon('circle-alert', 18) }}<span>{{ error }}</span></div>{% endif %}
+{% if info %}<div class="auth-alert ok" role="status">{{ icon('check-circle', 18) }}<span>{{ info }}</span></div>{% endif %}
+{% if simulated %}
+<div class="auth-alert info">{{ icon('info', 18) }}<span>Email delivery isn't set up on this server yet, so the code was written to the server log. Please ask your administrator for it.</span></div>
+{% elif sent_failed %}
+<div class="auth-alert info">{{ icon('info', 18) }}<span>We couldn't send the email just now. Try sending a new code, or contact your administrator if it keeps failing.</span></div>
+{% endif %}
+
+<form method="post" action="/verify-otp" data-auth>
+  <div class="auth-field">
+    <label for="code">Verification code</label>
+    <div class="auth-input">
+      <input class="otp-input" id="code" name="code" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="6" pattern="[0-9]{6}" placeholder="000000" required autofocus>
+    </div>
+  </div>
+  <button type="submit" class="auth-btn">Verify and sign in {{ icon('arrow-right', 18) }}</button>
+</form>
+<form method="post" action="/verify-otp/resend" style="margin-top:14px;text-align:center;font-size:.86rem;color:var(--gray2);">
+  Didn't get it? <button type="submit" class="auth-link" style="background:none;border:0;padding:0;font:inherit;cursor:pointer;">Send a new code</button>
+</form>
+<p class="auth-note"><a class="auth-link" href="{{ login_url }}">{{ icon('arrow-left', 13) }} Back to sign in</a></p>
+{% endblock %}

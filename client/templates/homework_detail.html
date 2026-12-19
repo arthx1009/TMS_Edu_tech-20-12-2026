@@ -1,0 +1,92 @@
+{% extends "_layout.html" %}
+{% block title %}{{ hw.title }}{% endblock %}
+{% block content %}
+<a href="/homework" style="display:inline-block;margin-bottom:14px;color:var(--purple);font-size:.86rem;text-decoration:none;">← Back to Homework</a>
+
+{% if error %}<div class="card" style="margin-bottom:14px;border:1px solid var(--coral);color:var(--coral);"><span class="ei">{{ icon('alert') }}</span> {{ error }}</div>{% endif %}
+{% if saved %}<div class="card" style="margin-bottom:14px;border:1px solid var(--green);color:var(--green);"><span class="ei">{{ icon('save') }}</span> Draft saved. Submit when you've finished.</div>{% endif %}
+
+<div class="g2" style="grid-template-columns:1fr 1.4fr;align-items:start;">
+  <div class="card">
+    <div class="card-head"><div class="card-head-left"><span class="ic-tile dash-heading-icon" style="--tile:34px;">{{ icon('homework', 17) }}</span>Task</div>
+      <span class="tag {% if hw.status=='submitted' %}tag-green{% elif hw.status=='in-progress' %}tag-yellow{% else %}tag-purple{% endif %}">
+        {{ {'new':'Not started','in-progress':'In progress','submitted':'Submitted'}.get(hw.status, hw.status) }}
+      </span>
+    </div>
+    <div style="font-size:1.05rem;font-weight:700;color:var(--white);margin-bottom:4px;">{{ hw.title }}</div>
+    <div style="font-size:.78rem;color:var(--gray3);margin-bottom:12px;">
+      {{ hw.subject }} · <span class="ic-plain content-inline-icon">{{ icon('timetable', 14) }}</span>Due {{ hw.due_date }}{% if hw.assigned_by %} · Assigned by {{ hw.assigned_by }}{% endif %}
+    </div>
+    <div style="font-size:.86rem;color:var(--gray1);white-space:pre-wrap;">{{ hw.description or 'No extra instructions — see the title and any attached worksheet.' }}</div>
+    {% if hw.teacher_file_path %}<a href="/{{ hw.teacher_file_path }}" target="_blank" class="btn btn-ghost btn-xs" style="margin-top:12px;display:inline-block;text-decoration:none;"><span class="ic-plain content-button-icon">{{ icon('homework', 15) }}</span>Open Worksheet PDF</a>{% endif %}
+    <div style="font-size:.72rem;color:var(--gray3);margin-top:14px;">
+      {% if hw.started_on %}Started {{ hw.started_on }}{% endif %}{% if hw.completed_on %} · Submitted {{ hw.completed_on }}{% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    {% if hw.status == 'submitted' %}
+      <div class="card-head"><div class="card-head-left"><span class="ic-tile dash-heading-icon" style="--tile:34px;">{{ icon('homework-done', 17) }}</span>Your Submission</div></div>
+      {% if hw.answer_text %}<div style="font-size:.86rem;color:var(--gray1);white-space:pre-wrap;background:var(--bg3);border-radius:10px;padding:12px;">{{ hw.answer_text }}</div>{% endif %}
+      {% if hw.file_path %}<a href="{{ hw.file_path }}" target="_blank" class="btn btn-ghost btn-xs" style="margin-top:10px;display:inline-block;text-decoration:none;"><span class="ic-plain content-button-icon">{{ icon('homework', 15) }}</span>View attached file</a>{% endif %}
+      {% if not hw.answer_text and not hw.file_path %}<p style="color:var(--gray3);font-size:.84rem;">Submitted before written answers were recorded.</p>{% endif %}
+
+    {% elif hw.status == 'new' %}
+      <div class="card-head"><div class="card-head-left">▶ Ready to begin?</div></div>
+      <p style="font-size:.86rem;color:var(--gray2);margin-bottom:14px;">Start the homework to open your workspace. You can save drafts and come back any time before submitting.</p>
+      <form method="post" action="/homework/{{ hw.id }}/start" style="margin:0;">
+        <button class="btn btn-purple" type="submit"><span class="ic-plain content-button-icon">{{ icon('homework', 15) }}</span>Start Homework</button>
+      </form>
+
+    {% else %}
+      <div class="card-head"><div class="card-head-left"><span class="ic-tile dash-heading-icon" style="--tile:34px;">{{ icon('homework', 17) }}</span>Your Work</div></div>
+      <form method="post" action="/homework/{{ hw.id }}/work" enctype="multipart/form-data" id="hwForm">
+        <div class="field">
+          <label for="answer">Your answer</label>
+          <textarea class="inp" id="answer" name="answer_text" rows="10" placeholder="Write your answer, code or notes here…" style="resize:vertical;font-family:inherit;">{{ hw.answer_text or '' }}</textarea>
+          <div style="font-size:.7rem;color:var(--gray3);margin-top:4px;"><span id="charCount">0</span> characters · at least {{ min_chars }} needed to submit (or attach a file)</div>
+        </div>
+        <div class="field">
+          <label>Attach your work (optional)</label>
+          <input type="file" name="file" id="hwFile" style="font-size:.8rem;color:var(--gray3);">
+          {% if hw.file_path %}<div style="font-size:.74rem;margin-top:6px;">Current file: <a href="{{ hw.file_path }}" target="_blank" style="color:var(--purple);"><span class="ic-plain content-inline-icon">{{ icon('homework', 14) }}</span>view</a> — choosing a new file replaces it.</div>{% endif %}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-ghost" type="submit" name="action" value="save"><span class="ic-plain content-button-icon">{{ icon('homework', 15) }}</span>Save Draft</button>
+          <button class="btn btn-purple" type="submit" name="action" value="submit" id="submitBtn"><span class="ic-plain content-button-icon">{{ icon('homework-done', 15) }}</span>Submit Homework</button>
+        </div>
+        <p id="hwHint" style="font-size:.74rem;color:var(--coral);margin-top:8px;display:none;">Finish your answer or attach a file to submit.</p>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+(function(){
+  const ta = document.getElementById('answer');
+  if (!ta) return;
+  const file = document.getElementById('hwFile');
+  const count = document.getElementById('charCount');
+  const btn = document.getElementById('submitBtn');
+  const hint = document.getElementById('hwHint');
+  const hasSavedFile = {{ 'true' if hw.file_path else 'false' }};
+  const MIN = {{ min_chars }};
+  function ready(){ return ta.value.trim().length >= MIN || hasSavedFile || (file && file.files.length > 0); }
+  function update(){
+    count.textContent = ta.value.trim().length;
+    const ok = ready();
+    btn.style.opacity = ok ? '1' : '.55';
+    btn.title = ok ? '' : 'Complete your work first';
+  }
+  ta.addEventListener('input', update);
+  if (file) file.addEventListener('change', update);
+  document.getElementById('hwForm').addEventListener('submit', function(e){
+    if (e.submitter && e.submitter.value === 'submit' && !ready()) {
+      e.preventDefault(); hint.style.display = 'block';
+    }
+  });
+  update();
+})();
+</script>
+{% endblock %}

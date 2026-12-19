@@ -1,0 +1,18 @@
+{% extends "_auth_layout.html" %}
+{% from "_login_form.html" import login_form with context %}
+{% block mascot_kind %}admin{% endblock %}
+{% block page_title %}Admin sign in{% endblock %}
+{% block pitch %}
+<h2>Run the whole institute from <em>one console.</em></h2>
+<p>People, classes, timetables, billing and support — with a full audit trail.</p>
+{% endblock %}
+{% block points %}
+<li><span class="ic-tile">{{ icon('users', 17) }}</span><span><b>Accounts &amp; access</b>Students, teachers, parents and admin permissions.</span></li>
+<li><span class="ic-tile">{{ icon('calendar', 17) }}</span><span><b>Scheduling</b>Classes, periods, teacher timetables and attendance.</span></li>
+<li><span class="ic-tile">{{ icon('activity', 17) }}</span><span><b>Audit trail</b>Every important change is logged.</span></li>
+{% endblock %}
+{% block card %}
+{{ login_form('/admin/login', {'icon': 'shield', 'label': 'Admin Console', 'heading': 'Administrator sign in', 'sub': 'Restricted area. Access is limited to authorised staff.'},
+   'name@tarvyxmindsystems.com or ADM-…', 'admin', []) }}
+<p class="auth-note" style="margin-top:10px;"><a class="auth-link" href="/login">{{ icon('arrow-left', 13) }} Back to the student portal</a></p>
+{% endblock %}

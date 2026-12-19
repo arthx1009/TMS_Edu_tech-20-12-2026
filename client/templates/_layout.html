@@ -1,0 +1,170 @@
+{% from "_brand.html" import brand %}
+{% from "_account_menu.html" import account_menu %}
+<!DOCTYPE html>
+{% from "_avatar.html" import avatar %}
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<title>{% block page_title %}{% set _pt = self.title()|striptags|trim %}{% if _pt %}{{ _pt }} · {% endif %}Student Portal{% endblock %} · TarvyX</title>
+<link rel="stylesheet" href="/static/css/tokens.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/css/app.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/css/tt-status.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/css/mascot.css?v={{ asset_v }}">
+{% block head %}{% endblock %}
+<link rel="stylesheet" href="/static/css/theme.css?v={{ asset_v }}">
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="sb-logo-row has-brand">
+      <a class="sb-brand-wrap" href="/dashboard" aria-label="Student Portal home">{{ brand("sm") }}<span class="sb-portal">Student Portal</span></a>
+      <button class="sb-close" type="button" data-nav-close aria-label="Close menu">{{ icon('x', 18) }}</button>
+    </div>
+    <nav class="sb-nav">
+      <div class="nav-label">Learn</div>
+      <a href="/dashboard"  class="nav-a {% if page=='home' %}on{% endif %}">{{ icon('dashboard') }}<span class="nav-tip">Dashboard</span></a>
+      <a href="/homework"   class="nav-a {% if page=='homework' %}on{% endif %}">{{ icon('homework') }}<span class="nav-tip">Homework</span></a>
+      <a href="/projects"   class="nav-a {% if page=='projects' %}on{% endif %}">{{ icon('projects') }}<span class="nav-tip">Projects</span></a>
+      <a href="/resources"  class="nav-a {% if page=='resources' %}on{% endif %}">{{ icon('resources') }}<span class="nav-tip">Resources</span></a>
+      <a href="/exams"      class="nav-a {% if page=='exams' %}on{% endif %}">{{ icon('exams') }}<span class="nav-tip">Exams</span></a>
+      <div class="nav-label">Schedule</div>
+      <a href="/timetable"  class="nav-a {% if page=='timetable' %}on{% endif %}">{{ icon('timetable') }}<span class="nav-tip">Timetable</span></a>
+      <a href="/attendance" class="nav-a {% if page=='attendance' %}on{% endif %}">{{ icon('attendance') }}<span class="nav-tip">Attendance</span></a>
+      <div class="nav-label">Grow</div>
+      <a href="/progress"   class="nav-a {% if page=='progress' %}on{% endif %}">{{ icon('progress') }}<span class="nav-tip">Progress</span></a>
+      <a href="/community"  class="nav-a {% if page=='community' %}on{% endif %}">{{ icon('community') }}<span class="nav-tip">Community</span></a>
+      <a href="/aitutor"    class="nav-a {% if page=='aitutor' %}on{% endif %}">{{ icon('ai-tutor') }}<span class="nav-tip">AI Tutor</span>{% if not ai_tutor_on %}<span class="nav-soon">Soon</span>{% endif %}</a>
+      <div class="nav-label">Support</div>
+      <a href="/helpdesk"   class="nav-a {% if page=='helpdesk' %}on{% endif %}">{{ icon('helpdesk') }}<span class="nav-tip">Help Desk</span></a>
+    </nav>
+    {% set acct_items = [('/profile', 'My profile', 'user-round'), ('/progress', 'My progress', 'trending-up'), ('/helpdesk', 'Help Desk', 'helpdesk')] %}
+    {% set acct_role = 'Student · Level ' ~ student.level ~ ' · ' ~ student.total_points ~ ' XP' %}
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="tb-left">
+        <button class="icon-btn mob-btn" id="mob-btn" type="button" data-nav-open aria-label="Open menu">{{ icon('menu', 20) }}</button>
+        <div class="topbar-title">{% block title %}{% endblock %}</div>
+      </div>
+      <div class="tb-right">
+        <div class="streak-chip" title="{{ xp_pct }}% to the next level">
+          {{ icon('fire', 16) }}
+          <span class="sc-lvl">Level {{ student.level }}</span>
+          <div class="sc-bar"><div class="sc-fill" style="width:{{ xp_pct }}%;"></div></div>
+          <span class="sc-xp">{{ student.total_points }} XP</span>
+        </div>
+        <button class="icon-btn" type="button" onclick="toggleNotif()" aria-label="Notifications" title="Notifications">{{ icon('bell') }}<span class="notif-dot"></span></button>
+        <button class="icon-btn" type="button" id="themeToggle" data-theme-toggle aria-label="Switch light or dark mode" title="Light / dark mode">{{ icon('moon', 18, 'theme-ic-moon') }}{{ icon('sun', 18, 'theme-ic-sun') }}</button>
+        {{ account_menu('acct-top', student.full_name, acct_role, student.email, acct_items, '/logout', 'top', avatar(student.avatar_emoji, size=32) if avatar_src(student.avatar_emoji) else '') }}
+      </div>
+
+      <div class="notif-panel" id="notifPanel" role="dialog" aria-label="Notifications">
+        <div class="notif-panel-head">{{ icon('bell', 16) }} Notifications <span id="notifCount" style="font-size:.72rem;color:var(--gray3);font-weight:500;"></span></div>
+        <div class="notif-list" id="notifList"><div class="notif-item">Loading…</div></div>
+      </div>
+    </header>
+
+    <div class="page fade-in" data-page="{{ page|default('') }}">{% block content %}{% endblock %}</div>
+  </main>
+</div>
+
+{% if ai_tutor_on and page not in ('aitutor', 'exams') %}
+<button class="ai-fab" id="aiFab" type="button" onclick="togglePopup()" aria-label="Ask the AI tutor">{{ icon('bot', 24) }}<span class="ai-fab-badge">AI</span></button>
+<div class="ai-popup" id="aiPopup" role="dialog" aria-label="AI tutor">
+  <div class="popup-head">
+    <div class="popup-av">{{ icon('graduation', 20) }}</div>
+    <div><div class="popup-name">Prof. TarvyX</div><div class="popup-st"><span class="st-dot"></span>Available 24/7</div></div>
+    <button class="popup-close" type="button" onclick="togglePopup()" aria-label="Close">{{ icon('x', 16) }}</button>
+  </div>
+  <div class="popup-msgs" id="popupMsgs">
+    <div class="cmsg cmsg-ai">Hi! Ask me anything about Python, ML, Data Science or LLMs.<div class="cmsg-src">Prof. TarvyX · AI Tutor</div></div>
+  </div>
+  <div class="popup-inp-row">
+    <textarea class="popup-inp" id="popupInp" placeholder="Ask a quick question…" rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPopup();}"></textarea>
+    <button class="popup-send" type="button" onclick="sendPopup()" aria-label="Send">{{ icon('send', 16) }}</button>
+  </div>
+</div>
+{% endif %}
+
+<script nonce="{{ csp_nonce() }}">
+function toggleNotif(){document.getElementById('notifPanel').classList.toggle('open');}
+(async function loadNotices(){
+  try{
+    const res = await fetch('/api/notices');
+    const data = await res.json();
+    const list = document.getElementById('notifList');
+    const count = document.getElementById('notifCount');
+    const colors = ['var(--purple)','var(--coral)','var(--green)','var(--blue)'];
+    if (!data.notices || !data.notices.length){
+      list.innerHTML = '<div class="notif-item">You’re all caught up.</div>';
+      if (count) count.textContent = '';
+      return;
+    }
+    if (count) count.textContent = data.notices.length + ' recent';
+    const esc = s => (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    list.innerHTML = data.notices.map((n,i) =>
+      `<div class="notif-item" style="--clr:${colors[i % colors.length]}">
+         <div style="font-weight:600;color:var(--white);">${esc(n.title)}</div>
+         ${n.body ? `<div style="margin-top:2px;color:var(--gray2);">${esc(n.body)}</div>` : ''}
+         ${n.posted_on ? `<div style="margin-top:3px;font-size:.7rem;color:var(--gray3);">${esc(n.posted_on)}</div>` : ''}
+       </div>`
+    ).join('');
+  }catch(e){}
+})();
+document.addEventListener('click',e=>{
+  const p=document.getElementById('notifPanel');
+  if(p&&!e.target.closest('.icon-btn')&&!e.target.closest('#notifPanel'))p.classList.remove('open');
+});
+
+function togglePopup(){
+  const p=document.getElementById('aiPopup'); if(!p) return;
+  p.classList.toggle('open');
+  if(p.classList.contains('open')) document.getElementById('popupInp').focus();
+}
+function mdSimple(t){
+  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return esc(t).replace(/```[\s\S]*?```/g,'[code]')
+    .replace(/`([^`]+)`/g,'<code style="background:var(--purple-lt);padding:1px 5px;border-radius:4px;font-size:.8rem;">$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/\n/g,'<br>');
+}
+async function sendPopup(){
+  const inp=document.getElementById('popupInp');
+  const msgs=document.getElementById('popupMsgs');
+  const msg=inp.value.trim();if(!msg)return;
+  inp.value='';
+  const um=document.createElement('div');um.className='cmsg cmsg-user';um.textContent=msg;msgs.appendChild(um);
+  const ti=document.createElement('div');ti.className='cmsg cmsg-ai';
+  ti.innerHTML='<div class="typing-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  msgs.appendChild(ti);msgs.scrollTop=msgs.scrollHeight;
+  try{
+    const fd=new FormData();fd.append('message',msg);fd.append('subject','General');fd.append('history_json','[]');
+    const res=await fetch('/aitutor/chat',{method:'POST',body:fd});
+    const data=await res.json();ti.remove();
+    const am=document.createElement('div');am.className='cmsg cmsg-ai';
+    am.innerHTML=mdSimple(data.reply||data.error||'Something went wrong.')+'<div class="cmsg-src">Prof. TarvyX</div>';
+    msgs.appendChild(am);
+    if(data.xp_earned){const t=document.createElement('div');t.className='toast';t.textContent='+5 XP earned';document.body.appendChild(t);setTimeout(()=>t.remove(),2000);}
+  }catch(e){
+    ti.remove();
+    const em=document.createElement('div');em.className='cmsg cmsg-ai';
+    em.textContent='The AI tutor is offline right now. Please try again later.';msgs.appendChild(em);
+  }
+  msgs.scrollTop=msgs.scrollHeight;
+}
+</script>
+<script src="/static/js/shell.js?v={{ asset_v }}"></script>
+<script src="/static/js/premium.js?v={{ asset_v }}"></script>
+<script src="/static/js/flex-select.js?v={{ asset_v }}"></script>
+<script src="/static/js/tt-status.js?v={{ asset_v }}"></script>
+<script src="/static/js/next-class.js?v={{ asset_v }}" defer></script>
+{% if page in ('home', 'progress') %}<script src="/static/js/vendor/chart.umd.min.js"></script>{% endif %}
+{% if page == 'aitutor' %}
+<script src="/static/js/vendor/gsap.min.js"></script>
+<script src="/static/js/mascot-prof-tarvy-x.js?v={{ asset_v }}"></script>
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

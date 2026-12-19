@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="TarvyX Teacher Portal: classes, students, homework, attendance and lesson whiteboards." />
+    <meta name="theme-color" content="#0F0B1F" />
+    <meta name="robots" content="noindex" />
+    <title>Teacher Portal · TarvyX</title>
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/img/brand/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/static/img/brand/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/img/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/static/site.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" />
+    <script>
+      // Same light/dark setting as the rest of the Teacher Portal (no flash on load).
+      (function () { try { var t = localStorage.getItem("tarvyx_theme"); document.documentElement.dataset.theme = t === "light" ? "light" : "dark"; } catch (e) {} })();
+      // Whiteboard fonts are served from this site (works on school networks that block CDNs).
+      window.EXCALIDRAW_ASSET_PATH = window.location.origin + "/teacher/studio/";
+    </script>
+  </head>
+  <body>
+    <div id="root">
+      <!-- Shown until the Studio has started (replaced by React). -->
+      <div class="boot" role="status" aria-live="polite">
+        <span class="boot-ring"></span>
+        <b>Opening your Teacher Portal…</b>
+        <small id="boot-sub">Getting your classes ready</small>
+      </div>
+      <style>
+        .boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font:500 15px/1.4 Inter,system-ui,sans-serif;background:#09090f;color:#f4f3fa}
+        html[data-theme="light"] .boot{background:#f6f7fb;color:#111827}
+        .boot small{opacity:.65;font-size:13px}
+        .boot-ring{width:42px;height:42px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 18%,#a855f7 70%,#f59e0b);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));animation:bootspin .8s linear infinite}
+        @keyframes bootspin{to{transform:rotate(360deg)}}
+      </style>
+      <script>
+        setTimeout(function () { var s = document.getElementById("boot-sub"); if (s) s.textContent = "Still loading… thanks for waiting"; }, 4000);
+        setTimeout(function () { var s = document.getElementById("boot-sub"); if (s) s.textContent = "Slow connection? It will open in a moment"; }, 10000);
+      </script>
+    </div>
+    <noscript>The Teacher Portal needs JavaScript switched on in your browser.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+    <script src="/static/js/helpdesk-alerts.js" defer></script>
+  </body>
+</html>

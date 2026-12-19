@@ -1,0 +1,53 @@
+{# Account menu used by every portal (the way Google, Microsoft or Slack do it):
+   click your picture or name -> a small panel opens right there with who you are
+   (name, role, email) and your account links, with "Log out" at the bottom.
+
+   account_menu(menu_id, name, role, email, items, logout_href, place="top", photo="")
+     items : list of (href, label, icon-name)
+     place : "top"  = the button in the top bar (panel opens below it)
+             "side" = the profile card at the bottom of the sidebar (panel opens above it)
+     photo : optional HTML for the picture (e.g. a student's avatar); default = initials
+   Behaviour (open/close, keyboard, positioning) lives in /static/js/account-menu.js. #}
+{% macro initials(name) -%}
+  {%- set parts = (name or '?').split() -%}
+  {{- (parts[0][:1] ~ (parts[1][:1] if parts|length > 1 else ''))|upper -}}
+{%- endmacro %}
+
+{% macro account_menu(menu_id, name, role, email, items, logout_href, place="top", photo="") -%}
+<div class="acct acct--{{ place }}" data-acct>
+  {% if place == "side" %}
+  <button type="button" class="acct-trigger sb-profile" aria-haspopup="menu" aria-expanded="false" aria-controls="{{ menu_id }}" title="Your account">
+    <span class="sb-avatar">{% if photo %}{{ photo }}{% else %}{{ initials(name) }}{% endif %}</span>
+    <span class="sb-profile-info">
+      <span class="sb-profile-name">{{ name }}</span>
+      <span class="sb-profile-role">{{ role }}</span>
+      {{ caller() if caller else '' }}
+    </span>
+    <span class="acct-chev" aria-hidden="true">{{ icon('chevron-down', 16) }}</span>
+  </button>
+  {% else %}
+  <button type="button" class="acct-trigger acct-top-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="{{ menu_id }}" title="Your account">
+    <span class="acct-av">{% if photo %}{{ photo }}{% else %}{{ initials(name) }}{% endif %}</span>
+    <span class="acct-nm">{{ (name or '').split(' ')[0] }}</span>
+    <span class="acct-chev" aria-hidden="true">{{ icon('chevron-down', 14) }}</span>
+  </button>
+  {% endif %}
+  <div class="acct-menu" id="{{ menu_id }}" role="menu" aria-label="Your account" hidden>
+    <div class="acct-head">
+      <span class="acct-av acct-av--lg">{% if photo %}{{ photo }}{% else %}{{ initials(name) }}{% endif %}</span>
+      <span class="acct-who">
+        <b>{{ name }}</b>
+        <small>{{ role }}</small>
+        {% if email %}<small class="acct-email" title="{{ email }}">{{ email }}</small>{% endif %}
+      </span>
+    </div>
+    <div class="acct-items">
+      {% for href, label, ic in items %}
+      <a role="menuitem" href="{{ href }}">{{ icon(ic, 17) }}<span>{{ label }}</span></a>
+      {% endfor %}
+    </div>
+    <div class="acct-sep" role="separator"></div>
+    <a role="menuitem" class="acct-out" href="{{ logout_href }}">{{ icon('logout', 17) }}<span>Log out</span></a>
+  </div>
+</div>
+{%- endmacro %}

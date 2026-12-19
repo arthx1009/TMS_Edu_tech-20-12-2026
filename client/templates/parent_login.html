@@ -1,0 +1,17 @@
+{% extends "_auth_layout.html" %}
+{% from "_login_form.html" import login_form, P_STUDENT, P_TEACHER, P_ADMIN with context %}
+{% block mascot_kind %}parent{% endblock %}
+{% block page_title %}Parent sign in{% endblock %}
+{% block pitch %}
+<h2>Stay close to your <em>child's learning.</em></h2>
+<p>See homework, attendance, projects and teacher feedback as it happens.</p>
+{% endblock %}
+{% block points %}
+<li><span class="ic-tile">{{ icon('progress-report', 17) }}</span><span><b>Live progress report</b>Homework status, grades and badges.</span></li>
+<li><span class="ic-tile">{{ icon('calendar-check', 17) }}</span><span><b>Attendance history</b>Every class, marked by the teacher.</span></li>
+<li><span class="ic-tile">{{ icon('receipt', 17) }}</span><span><b>Fees &amp; help desk</b>Bills and support requests in one place.</span></li>
+{% endblock %}
+{% block card %}
+{{ login_form('/parent/login', {'icon': 'users-round', 'label': 'Parent Portal', 'heading': 'Parent sign in', 'sub': 'Sign in to follow your child’s progress.'},
+   'you@example.com or PAR-2026-0001', 'parent', [P_STUDENT, P_TEACHER, P_ADMIN]) }}
+{% endblock %}

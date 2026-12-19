@@ -1,0 +1,147 @@
+{% extends "_parent_layout.html" %}
+{% from "_parent_icons.html" import parent_icon %}
+{% from "_week_timetable.html" import week_timetable %}
+{% block title %}{{ parent_icon('progress-report', 30) }} {{ 'Progress Report' if sel else 'Parent Dashboard' }}{% endblock %}
+{% block content %}
+{% if not sel %}
+<div class="card" style="text-align:center;padding:50px;color:var(--gray3);">
+  <div style="margin-bottom:10px;">{{ parent_icon('child-profile', 64) }}</div>
+  <h3 style="color:var(--white);margin-bottom:6px;">No children assigned yet</h3>
+  <p>Ask your Admin to link your account to your child's student profile.</p>
+</div>
+{% else %}
+
+{% if children|length > 1 %}
+<form method="get" action="/parent/dashboard" class="card" style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;">
+  <label for="childSel" style="font-size:.82rem;color:var(--gray2);font-weight:600;">{{ parent_icon('child-profile', 24) }} Select child:</label>
+  <select class="inp" id="childSel" style="width:auto;min-width:200px;" name="student_id" onchange="this.form.submit()">
+    {% for c in children %}<option value="{{ c.id }}" {% if c.id==sel.id %}selected{% endif %}>{{ c.full_name or 'Unnamed #' ~ c.id }}{% if c.grade %} · {{ c.grade }}{% endif %}</option>{% endfor %}
+  </select>
+  <span style="font-size:.74rem;color:var(--gray3);">{{ children|length }} children linked to your account</span>
+</form>
+{% endif %}
+
+<!-- HERO -->
+<div class="hero-banner" style="display:flex;align-items:center;gap:20px;padding:24px 28px;margin-bottom:20px;">
+  <div class="hero-copy" style="flex:1;">
+    <div class="hero-greet">{{ parent_icon('child-profile', 32) }} {{ sel.full_name or 'Your child' }}'s Progress Report</div>
+    <div class="hero-sub">{{ sel.grade or '—' }}{% if sel_classes %} · {{ sel_classes|map(attribute='name')|join(', ') }}{% endif %}</div>
+  </div>
+  {{ parent_icon('child-profile', 64) }}
+</div>
+
+<!-- STATS -->
+<div class="stat-row">
+  <div class="stat-card sc1"><span class="stat-ico">{{ parent_icon('homework-done', 54) }}</span><div class="stat-val">{{ hw_done }}/{{ hw_total }}</div><div class="stat-lbl">Homework Done</div></div>
+  <div class="stat-card sc4"><span class="stat-ico">{{ parent_icon('projects-done', 54) }}</span><div class="stat-val">{{ proj_done }}/{{ proj_total }}</div><div class="stat-lbl">Projects Done</div></div>
+  <div class="stat-card sc2"><span class="stat-ico">{{ parent_icon('days-present', 54) }}</span><div class="stat-val">{{ att_summary.present }}/{{ att_total }}</div><div class="stat-lbl">Days Present</div></div>
+  <div class="stat-card sc3"><span class="stat-ico">{{ parent_icon('achievement', 54) }}</span><div class="stat-val">{{ att_summary.avg_rating if att_total else '—' }}</div><div class="stat-lbl">Avg. Behavior</div></div>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-head"><div class="card-head-left">{{ parent_icon('weekly-timetable', 30) }} {{ sel.full_name or 'Your child' }}'s Weekly Timetable</div></div>
+  {{ week_timetable(week, days, today_name, show_join=False, parent_icons=True) }}
+</div>
+
+<div class="g2" style="margin-bottom:16px;align-items:start;">
+  <div class="card">
+    <div class="card-head"><div class="card-head-left">{{ parent_icon('classes-teachers', 30) }} Classes &amp; Teachers</div></div>
+    {% for c in sel_classes %}
+    <div style="padding:8px 0;border-bottom:1px solid var(--border);">
+      <div style="font-size:.86rem;font-weight:600;color:var(--white);">{{ c.name }} <span style="font-weight:400;color:var(--gray3);font-size:.74rem;">· {{ c.subject }}</span></div>
+      <div style="font-size:.74rem;color:var(--gray3);">{{ parent_icon('parent-profile', 20) }} {{ c.teachers or 'Teacher not assigned yet' }}</div>
+    </div>
+    {% else %}<p style="color:var(--gray3);font-size:.84rem;text-align:center;padding:14px;">Not enrolled in a class yet.</p>{% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-head-left">{{ parent_icon('parent-bills', 30) }} Parent Bills</div><a href="/parent/bills?student_id={{ sel.id }}" class="tag tag-purple" style="text-decoration:none;">View bills</a></div>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;">
+      <div><div style="font-size:1.3rem;font-weight:800;color:var(--white);">₹{{ '{:,.2f}'.format(bills.pending) }}</div><div style="font-size:.74rem;color:var(--gray3);">Due ({{ bills.pending_count }} bill(s))</div></div>
+      <div><div style="font-size:1.3rem;font-weight:800;color:var(--white);">₹{{ '{:,.2f}'.format(bills.paid) }}</div><div style="font-size:.74rem;color:var(--gray3);">Paid ({{ bills.paid_count }})</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="g2" style="margin-bottom:16px;align-items:start;">
+  <!-- HOMEWORK -->
+  <div class="card">
+    <div class="card-head"><div class="card-head-left">{{ parent_icon('homework-status', 30) }} Homework Status</div></div>
+    {% for h in hw %}
+    <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);">
+      <div style="flex:1;">
+        <div style="font-size:.86rem;font-weight:600;color:var(--white);">{{ h.title }}</div>
+        <div style="font-size:.72rem;color:var(--gray3);">{{ h.subject }} · Due {{ h.due_date }}</div>
+      </div>
+      <span class="tag {% if h.status=='submitted' %}tag-green{% elif h.status=='in-progress' %}tag-yellow{% else %}tag-purple{% endif %}">{{ h.status }}</span>
+    </div>
+    {% else %}<p style="color:var(--gray3);font-size:.84rem;text-align:center;padding:14px;">No homework assigned yet.</p>{% endfor %}
+  </div>
+
+  <!-- PROJECTS -->
+  <div class="card">
+    <div class="card-head"><div class="card-head-left">{{ parent_icon('projects-done', 30) }} Projects</div></div>
+    {% for p in proj %}
+    <div style="padding:9px 0;border-bottom:1px solid var(--border);">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="flex:1;">
+          <div style="font-size:.86rem;font-weight:600;color:var(--white);">{{ p.title }}</div>
+          <div style="font-size:.72rem;color:var(--gray3);">{{ p.subject }} · {{ p.progress }}%</div>
+        </div>
+        <span class="tag {% if p.status=='graded' %}tag-green{% elif p.status=='submitted' %}tag-yellow{% else %}tag-purple{% endif %}">{{ p.status }}</span>
+      </div>
+      {% if p.feedback %}<div style="font-size:.76rem;color:var(--gray2);margin-top:5px;background:var(--bg3);padding:6px 9px;border-radius:8px;">{{ parent_icon('help-desk', 18) }} {{ p.feedback }}{% if p.stars %} · {% for _ in range(p.stars) %}{{ parent_icon('achievement', 16) }}{% endfor %}{% endif %}</div>{% endif %}
+    </div>
+    {% else %}<p style="color:var(--gray3);font-size:.84rem;text-align:center;padding:14px;">No projects yet.</p>{% endfor %}
+  </div>
+</div>
+
+<div class="g2" style="margin-bottom:16px;align-items:start;">
+  <!-- ATTENDANCE HISTORY -->
+  <div class="card">
+    <div class="card-head"><div class="card-head-left">{{ parent_icon('recent-attendance', 30) }} Recent Attendance</div></div>
+    {% for a in att_recent %}
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:.78rem;color:var(--gray3);width:88px;">{{ a.att_date }}</span>
+      <span style="font-size:.76rem;color:var(--gray2);min-width:80px;">{{ a.class_name or '' }}</span>
+      <span class="tag {% if a.status=='present' %}tag-green{% elif a.status=='late' %}tag-yellow{% else %}tag-coral{% endif %}">{{ a.status|capitalize }}</span>
+      <span style="color:#fbbf24;font-size:.8rem;">{% for _ in range(a.behavior_rating) %}{{ parent_icon('achievement', 18) }}{% endfor %}</span>
+      {% if a.notes %}<span style="font-size:.72rem;color:var(--gray3);flex:1;">{{ a.notes }}</span>{% endif %}
+    </div>
+    {% else %}<p style="color:var(--gray3);font-size:.84rem;text-align:center;padding:14px;">No attendance recorded yet.</p>{% endfor %}
+  </div>
+
+  <!-- BADGES + NOTICES -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-head"><div class="card-head-left">{{ parent_icon('badges-earned', 30) }} Badges Earned</div></div>
+      <div class="badges-wrap">
+        {% for b in badges %}<div class="badge-pill"><span class="b-ico">{{ parent_icon('badges-earned', 28) }}</span><span class="b-nm">{{ b.badge_name }}</span></div>{% else %}<p style="color:var(--gray3);font-size:.82rem;">No badges yet.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-head-left">{{ parent_icon('notifications', 30) }} Notifications</div></div>
+      {% for n in notices %}
+      <div style="padding:7px 0;border-bottom:1px solid var(--border);">
+        <div style="font-size:.82rem;font-weight:600;color:var(--white);">{{ n.title }}</div>
+        <div style="font-size:.72rem;color:var(--gray3);">{{ n.body }} · {{ n.posted_on }}</div>
+      </div>
+      {% else %}<p style="color:var(--gray3);font-size:.82rem;">No notifications yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if doubts %}
+<div class="card">
+  <div class="card-head"><div class="card-head-left">{{ parent_icon('help-desk', 30) }} Recent Doubts &amp; Answers</div></div>
+  {% for d in doubts %}
+  <div style="padding:9px 0;border-bottom:1px solid var(--border);">
+    <div style="font-size:.84rem;font-weight:600;color:var(--white);">{{ d.question }}</div>
+    <div style="font-size:.72rem;color:var(--gray3);margin:3px 0 6px;">{{ d.subject }} · {{ d.asked_on[:10] }}</div>
+    {% if d.answer %}<div style="background:var(--bg3);border-left:3px solid var(--green);border-radius:8px;padding:8px 11px;font-size:.8rem;color:var(--gray1);">{{ d.answer }}</div>
+    {% else %}<span class="tag tag-yellow">Awaiting teacher's answer</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
