@@ -176,15 +176,11 @@ templates.env.globals["avatar_full_src"] = avatar_full_src
 templates.avatar_ids = list(AVATAR_IDS)
 
 # ── ADMIN ACCESS CONTROL ─────────────────────────────────────────
-# Only these two accounts are permanent Master Administrators.
-MASTER_ADMIN_EMAILS = {
-    "manoj.s.admin@tarvyxmindsystems.com",
-    "sahera.s.admin@tarvyxmindsystems.com",
-}
+from database import MASTER_ADMIN_EMAILS
 
 def ensure_admin_access_schema():
     """Add the admin_access flag to existing databases without destroying data.
-    Existing accounts start disabled; the two Master Admin accounts are enabled.
+    Existing accounts start disabled; the Master Admin accounts are enabled.
     Newly-created admin accounts also start disabled until a Master Admin grants access.
     """
     with get_db() as conn:
@@ -1772,7 +1768,7 @@ def admin_rows(conn):
     for r in conn.execute(
         f"""SELECT id, member_id, full_name, email, designation, admin_access, permissions, {bio_sel}
            FROM admins
-           ORDER BY CASE WHEN lower(email) IN (?,?) THEN 0 ELSE 1 END, full_name""",
+           ORDER BY CASE WHEN lower(email) IN ({','.join('?' for _ in MASTER_ADMIN_EMAILS)}) THEN 0 ELSE 1 END, full_name""",
         tuple(MASTER_ADMIN_EMAILS),
     ).fetchall():
         d = dict(r)

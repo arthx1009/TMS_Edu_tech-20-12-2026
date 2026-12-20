@@ -8,12 +8,20 @@ _EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23
 
 PBKDF2_ITERATIONS = 260000
 
-# Only these two accounts are permanent Master Admins.
+# Built-in Master Admins.
 # Normal admins can be granted/revoked by a Master Admin.
 MASTER_ADMIN_EMAILS = {
     "manoj.s.admin@tarvyxmindsystems.com",
     "sahera.s.admin@tarvyxmindsystems.com",
 }
+
+# Optional local SQLite master email, kept outside source control.
+_local_master = os.path.join(os.path.dirname(DB_PATH), ".env.master")
+if not storage.CLOUD_DB and not storage.ON_VERCEL and os.path.isfile(_local_master):
+    with open(_local_master, encoding="utf8") as config:
+        email = config.read().strip().lower()
+        if email:
+            MASTER_ADMIN_EMAILS.add(email)
 
 # Permissions available to normal admins.
 ADMIN_PERMISSIONS = [
@@ -86,7 +94,7 @@ def get_db():
 # Bump when the schema or migrations change. On start-up, a database already at this
 # version skips the (many) migration checks — important on Vercel, where every cold
 # start would otherwise make dozens of round trips to the cloud database.
-SCHEMA_VERSION = "2026.12.08-1"
+SCHEMA_VERSION = "2026.12.08-2"
 
 
 def _schema_is_current():
@@ -519,9 +527,9 @@ def migrate_db():
         # Any account that is not one of the two Master Admins is a normal
         # admin. It may only log in when status='active' and permissions exist.
         conn.execute(
-            """UPDATE admins
+            f"""UPDATE admins
                SET is_master=0
-               WHERE lower(email) NOT IN (?, ?)""",
+               WHERE lower(email) NOT IN ({",".join("?" for _ in MASTER_ADMIN_EMAILS)})""",
             tuple(MASTER_ADMIN_EMAILS)
         )
 
@@ -648,7 +656,7 @@ def migrate_db():
             if not conn.execute("SELECT id FROM classes WHERE name=?", (name,)).fetchone():
                 conn.execute("INSERT INTO classes (name,subject) VALUES (?,?)", (name, subj))
         # ── Ensure only the two permanent Master Admin accounts exist ──
-        # Manoj and Sahera are the only permanent Master Admins.
+        # Create the two built-in Master Admins.
         # Other people must be explicitly granted admin access from the
         # Admin Management screen before they can log in as an admin.
         master_admins = [
