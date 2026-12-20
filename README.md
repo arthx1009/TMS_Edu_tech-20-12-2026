@@ -549,3 +549,5 @@ Commit `public/aggie` with your change. Vercel serves it straight from the CDN.
 * The microphone audio goes to the Aggie server for speech-to-text and is not stored there.
 * Questions and answers are saved only in TarvyX (the student's AI Tutor history).
 * Never commit `aggie/server/.env`. If a Groq, Hugging Face or Mongo key was ever shared or zipped, rotate it.
+#   T M S _ E d u _ t e c h - 2 0 - 1 2 - 2 0 2 6  
+ 
