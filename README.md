@@ -553,4 +553,5 @@ Commit `public/aggie` with your change. Vercel serves it straight from the CDN.
  #   T M S _ E d u _ t e c h - 2 0 - 1 2 - 2 0 2 6  
  #   T M S _ E d u _ t e c h - 2 0 - 1 2 - 2 0 2 6  
  #   T M S _ E d u _ t e c h - 2 0 - 1 2 - 2 0 2 6  
+ #   L M S  
  
